@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人理财与贷款决策系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-main: #f8f9fa;         /* 舒适温和的浅灰白背景 */
+            --bg-card: #ffffff;         /* 纯白卡片背景 */
+            --bg-input: #f1f5f9;        /* 输入框浅柔灰 */
+            --text-main: #1e293b;       /* 高对比度深字（非纯黑，更柔和） */
+            --text-muted: #64748b;      /* 优雅的辅助灰色 */
+            --accent-cyan: #0284c7;     /* 现代科技蓝 */
+            --accent-blue: #1e3a8a;     /* 尊贵深海蓝 */
+            --accent-green: #15803d;    /* 舒缓深绿（用于推荐） */
+            --accent-orange: #b45309;   /* 柔和深橙（用于利息/成本） */
+            --border-line: #e2e8f0;     /* 细腻的分割线 */
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 顶部标题区美化 */
+        header {
+            text-align: center;
+            padding-bottom: 30px;
+            border-bottom: 1px solid var(--border-line);
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2.6rem; /* 放大字号 */
+            font-weight: 800;
+            color: var(--accent-blue);
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            margin: 12px 0 0 0;
+            color: var(--text-muted);
+            font-size: 1.2rem; /* 放大字号 */
+        }
+
+        /* 核心独立板块独立排版 */
+        .section-block {
+            background-color: var(--bg-card);
+            border-radius: 16px;
+            padding: 35px;
+            margin-bottom: 40px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05); /* 柔和的高级感阴影 */
+            border: 1px solid var(--border-line);
+        }
+
+        .section-block h2 {
+            margin-top: 0;
+            font-size: 1.8rem; /* 放大字号 */
+            color: var(--accent-blue);
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 18px;
+            margin-bottom: 30px;
+            font-weight: 700;
+        }
+
+        /* 网格混排布局 */
+        .panel-grid {
+            display: grid;
+            grid-template-columns: 460px 1fr; /* 适当拓宽左侧面板 */
+            gap: 35px;
+        }
+
+        @media (max-width: 1100px) {
+            .panel-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 表单与滑块布局 */
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 25px; /* 加大行间距 */
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .form-group label {
+            font-size: 1.1rem; /* 放大字号，看着不累 */
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        .input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent-cyan);
+            cursor: pointer;
+            height: 6px;
+        }
+
+        input[type="number"], select {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-line);
+            color: var(--text-main);
+            padding: 10px 14px;
+            border-radius: 8px;
+            width: 130px; /* 加宽输入框 */
+            font-size: 1.1rem; /* 放大字号 */
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: var(--accent-cyan);
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+        }
+
+        select {
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        /* 浅色系高对比度行动按钮 */
+        .btn-action {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+            color: #fff;
+            border: none;
+            padding: 14px 24px;
+            font-size: 1.15rem; /* 放大字号 */
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.2);
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .btn-action:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35);
+            filter: brightness(1.05);
+        }
+
+        /* 右侧结果区 */
+        .display-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        /* 舒缓高雅的决策建议横幅 */
+        .rec-banner {
+            background-color: #f0fdf4; /* 极淡的植物绿 */
+            border-left: 6px solid var(--accent-green);
+            padding: 22px;
+            border-radius: 8px;
+        }
+
+        .rec-banner.orange-theme {
+            background-color: #fffbec; /* 极淡的麦芽橙 */
+            border-left: 6px solid var(--accent-orange);
+        }
+
+        .rec-title {
+            font-weight: 800;
+            font-size: 1.3rem; /* 放大字号 */
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .rec-content {
+            font-size: 1.05rem; /* 放大字号 */
+            color: #334155;
+            line-height: 1.7;
+        }
+
+        /* 核心精细化数据指标卡片 */
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .metric-badge {
+            background-color: #f8fafc;
+            border: 1px solid var(--border-line);
+            padding: 20px 15px;
+            border-radius: 10px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .metric-badge:hover {
+            transform: scale(1.02);
+        }
+
+        .metric-badge span {
+            display: block;
+            font-size: 0.95rem; /* 放大字号 */
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .metric-badge strong {
+            font-size: 1.6rem; /* 放大字号，清晰瞩目 */
+            color: var(--accent-blue);
+            font-weight: 800;
+        }
+
+        /* 针对大额利息支出使用橙色强调 */
+        .metric-badge.orange-style strong {
+            color: var(--accent-orange);
+        }
+
+        /* 图表容器 */
+        .chart-box {
+            background-color: #ffffff;
+            border: 1px solid var(--border-line);
+            border-radius: 10px;
+            padding: 20px;
+            height: 320px; /* 适当长高，图表更清晰 */
+            position: relative;
+        }
+
+        /* 浅色系精美表格 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 1rem; /* 放大字号 */
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: center;
+            border: 1px solid var(--border-line);
+        }
+
+        th {
+            background-color: #f1f5f9;
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+
+        td {
+            background-color: #ffffff;
+        }
+
+        tr:nth-child(even) td {
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>精细化个人理财与贷款决策系统</h1>
+        <p>明亮清晰版 • 模块化独立驱动 • 科学穿透资产泡沫</p>
+    </header>
+
+    <div class="section-block">
+        <h2>💰 模块一：储蓄与理财决策方案（独立运行）</h2>
+        <div class="panel-grid">
+            <div class="control-panel">
+                <div class="form-group">
+                    <label>方案 A：毕业后每年存入金额 (元/年)</label>
+                    <div class="input-wrap">
+                        <input type="range" id="annuityRange" min="0" max="100000" step="5000" value="20000" oninput="annuityIn.value=this.value">
+                        <input type="number" id="annuityIn" value="20000" oninput="annuityRange.value=this.value">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>方案 B：现在一次性存入本金 (元)</label>
+                    <div class="input-wrap">
+                        <input type="range" id="singleRange" min="0" max="500000" step="10000" value="150000" oninput="singleIn.value=this.value">
+                        <input type="number" id="singleIn" value="150000" oninput="singleRange.value=this.value">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>投资方案预期年化利率 (%)</label>
+                    <div class="input-wrap">
+                        <input type="range" id="rateRange" min="0" max="15" step="0.5" value="4" oninput="rateIn.value=this.value">
+                        <input type="number" id="rateIn" value="4" oninput="rateRange.value=this.value">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>理财投资对比年限 (年)</label>
+                    <div class="input-wrap">
+                        <input type="range" id="yearsRange" min="1" max="30" step="1" value="10" oninput="yearsIn.value=this.value">
+                        <input type="number" id="yearsIn" value="10" oninput="yearsRange.value=this.value">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>预计年化通货膨胀率 (%)</label>
+                    <div class="input-wrap">
+                        <input type="range" id="infRange" min="0" max="10" step="0.1" value="2" oninput="infIn.value=this.value">
+                        <input type="number" id="infIn" value="2" oninput="infRange.value=this.value">
+                    </div>
+                </div>
+                <button class="btn-action" onclick="runSavingDecision()">运行理财投资决策</button>
+            </div>
+
+            <div class="display-panel">
+                <div class="rec-banner" id="savingRecBanner">
+                    <div class="rec-title" style="color: var(--accent-green);" id="savingRecTitle">💡 储蓄决策建议</div>
+                    <div class="rec-content" id="savingRecText">点击左侧按钮开始仿真计算。</div>
+                </div>
+                <div class="metrics-row">
+                    <div class="metric-badge">
+                        <span>方案 A 10年后终值 (FV)</span>
+                        <strong id="fvA_text">-</strong>
+                    </div>
+                    <div class="metric-badge">
+                        <span>方案 A 考虑通胀现值 (PV)</span>
+                        <strong id="pvA_text">-</strong>
+                    </div>
+                    <div class="metric-badge">
+                        <span>方案 B 10年后终值 (FV)</span>
+                        <strong id="fvB_text">-</strong>
+                    </div>
+                    <div class="metric-badge">
+                        <span>方案 B 考虑通胀现值 (PV)</span>
+                        <strong id="pvB_text">-</strong>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <canvas id="savingChart"></canvas>
+                </div>
+                <div>
+                    <span style="font-size:0.95rem; color:var(--text-muted); font-weight:600;">📊 投资年利率变动 ±1% 的敏感性抗风险表现：</span>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>利率波动状态</th>
+                                <th>方案 A 预期终值</th>
+                                <th>方案 B 预期终值</th>
+                                <th>抗风险决策导向</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>利率降低 1%</td>
+                                <td id="sA_down">-</td>
+                                <td id="sB_down">-</td>
+                                <td rowspan="3" id="s_advice" style="vertical-align:middle; font-weight:700; color:var(--accent-cyan);">等待计算</td>
+                            </tr>
+                            <tr>
+                                <td>基准当前利率</td>
+                                <td id="sA_base">-</td>
+                                <td id="sB_base">-</td>
+                            </tr>
+                            <tr>
+                                <td>利率提高 1%</td>
+                                <td id="sA_up">-</td>
+                                <td id="sB_up">-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-block">
+        <h2>🏠 模块二：贷款还款决策方案（独立运行）</h2>
+        <div class="panel-grid">
+            <div class="control-panel">
+                <div class="form-group">
+                    <label>拟贷款总金额 (元)</label>
+                    <div class="input-wrap">
+                        <input type="range" id="loanRange" min="0" max="2000000" step="50000" value="500000" oninput="loanIn.value=this.value">
+                        <input type="number" id="loanIn" value="500000" oninput="loanRange.value=this.value">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>贷款申请年限 (年)</label>
+                    <div class="input-wrap">
+                        <input type="range" id="loanYearsRange" min="1" max="30" step="1" value="15" oninput="loanYearsIn.value=this.value">
+                        <input type="number" id="loanYearsIn" value="15" oninput="loanYearsRange.value=this.value">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>年贷款基准利率 (%)</label>
+                    <div class="input-wrap">
+                        <input type="range" id="loanRateRange" min="1" max="10" step="0.1" value="4.5" oninput="loanRateIn.value=this.value">
+                        <input type="number" id="loanRateIn" value="4.5" oninput="loanRateRange.value=this.value">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>决策考量偏好</label>
+                    <select id="repayPreference">
+                        <option value="minimize">利息最小化优先（规避总利息）</option>
+                        <option value="stable">前期现金流减压优先（月供稳定）</option>
+                    </select>
+                </div>
+                <button class="btn-action" onclick="runLoanDecision()">运行还款策略决策</button>
+            </div>
+
+            <div class="display-panel">
+                <div class="rec-banner orange-theme" id="loanRecBanner">
+                    <div class="rec-title" style="color: var(--accent-orange);" id="loanRecTitle">💡 还款方案推荐</div>
+                    <div class="rec-content" id="loanRecText">点击左侧按钮开始分析贷款结构。</div>
+                </div>
+                <div class="metrics-row">
+                    <div class="metric-badge">
+                        <span>等额本息 首月供</span>
+                        <strong id="acpFirst_text">-</strong>
+                    </div>
+                    <div class="metric-badge orange-style">
+                        <span>等额本息 总利息支出</span>
+                        <strong id="acpInterest_text">-</strong>
+                    </div>
+                    <div class="metric-badge">
+                        <span>等额本金 首月供</span>
+                        <strong id="aceFirst_text">-</strong>
+                    </div>
+                    <div class="metric-badge orange-style">
+                        <span>等额本金 总利息支出</span>
+                        <strong id="aceInterest_text">-</strong>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <canvas id="loanChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 图表实例句柄全局分离
+let savingChartInstance = null;
+let loanChartInstance = null;
+
+// 金融格式化辅助函数：杜绝任何科学计数法，加千分位
+function fmt(val) {
+    return Math.round(val).toLocaleString('zh-CN');
+}
+
+// ==================== 板块一：储蓄决策独立业务逻辑 ====================
+function runSavingDecision() {
+    const p_annuity = parseFloat(document.getElementById('annuityIn').value) || 0;
+    const p_single = parseFloat(document.getElementById('singleIn').value) || 0;
+    const r_invest = (parseFloat(document.getElementById('rateIn').value) || 0) / 100;
+    const years = parseInt(document.getElementById('yearsIn').value) || 10;
+    const r_inf = (parseFloat(document.getElementById('infIn').value) || 0) / 100;
+
+    let arrA = [0];
+    let arrB = [p_single];
+
+    for(let t = 1; t <= years; t++) {
+        let fvA = p_annuity * ((Math.pow(1 + r_invest, t) - 1) / r_invest);
+        arrA.push(fvA);
+        let fvB = p_single * Math.pow(1 + r_invest, t);
+        arrB.push(fvB);
+    }
+
+    const finalFvA = arrA[years];
+    const finalFvB = arrB[years];
+
+    const finalPvA = finalFvA / Math.pow(1 + r_inf, years);
+    const finalPvB = finalFvB / Math.pow(1 + r_inf, years);
+
+    document.getElementById('fvA_text').innerText = '￥' + fmt(finalFvA);
+    document.getElementById('pvA_text').innerText = '￥' + fmt(finalPvA);
+    document.getElementById('fvB_text').innerText = '￥' + fmt(finalFvB);
+    document.getElementById('pvB_text').innerText = '￥' + fmt(finalPvB);
+
+    let titleElement = document.getElementById('savingRecTitle');
+    let textElement = document.getElementById('savingRecText');
+
+    if(finalFvA > finalFvB) {
+        titleElement.innerText = "💡 储蓄建议：优先选择【方案 A（年度定存）】";
+        textElement.innerHTML = `由于累计投入的总本金基数更高，<strong>方案A</strong> 在第 ${years} 年的名义终值反超方案B <strong>￥${fmt(finalFvA - finalFvB)}</strong>。扣除 ${document.getElementById('infIn').value}% 的通货膨胀后，其实际购买力仍保留 <strong>￥${fmt(finalPvA)}</strong>，是更加稳健且高产出的长期理财决策。`;
+    } else {
+        titleElement.innerText = "💡 储蓄建议：优先选择【方案 B（单笔整投）】";
+        textElement.innerHTML = `得益于初期全额本金一路由复利雪球高效滚动，<strong>方案B</strong> 的增值效能最大化，名义终值高出方案A <strong>￥${fmt(finalFvB - finalFvA)}</strong>。即便在通胀蚕食下，其次期实际购买力现值仍有 <strong>￥${fmt(finalPvB)}</strong>，资金利用效率更高。`;
+    }
+
+    function getFvSens(rate) {
+        let fA = p_annuity * ((Math.pow(1 + rate, years) - 1) / rate);
+        let fB = p_single * Math.pow(1 + rate, years);
+        return {a: fA, b: fB};
+    }
+    const s_down = getFvSens(Math.max(0.005, r_invest - 0.01));
+    const s_up = getFvSens(r_invest + 0.01);
+
+    document.getElementById('sA_down').innerText = '￥' + fmt(s_down.a);
+    document.getElementById('sB_down').innerText = '￥' + fmt(s_down.b);
+    document.getElementById('sA_base').innerText = '￥' + fmt(finalFvA);
+    document.getElementById('sB_base').innerText = '￥' + fmt(finalFvB);
+    document.getElementById('sA_up').innerText = '￥' + fmt(s_up.a);
+    document.getElementById('sB_up').innerText = '￥' + fmt(s_up.b);
+
+    document.getElementById('s_advice').innerText = finalFvB > finalFvA ?
+        "方案 B 初始全量进场，对利率调高极为敏感，高息环境下扩张性强。" :
+        "方案 A 资金分批进场，能有效平摊平抑利率下行带来的长端系统性风险。";
+
+    renderSavingChart(years, arrA, arrB);
+}
+
+function renderSavingChart(years, dataA, dataB) {
+    const ctx = document.getElementById('savingChart').getContext('2d');
+    let labels = Array.from({length: years + 1}, (_, i) => '第 ' + i + ' 年');
+
+    if (savingChartInstance) savingChartInstance.destroy();
+
+    savingChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: '方案 A (年度定存)', data: dataA, borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.08)', fill: true, tension: 0.15 },
+                { label: '方案 B (单笔整投)', data: dataB, borderColor: '#b45309', backgroundColor: 'rgba(180, 83, 9, 0.04)', fill: true, tension: 0.15 }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#1e293b', font: { size: 13, weight: 'bold' } } } },
+            scales: {
+                x: { grid: { color: '#e2e8f0' }, ticks: { color: '#64748b', font: { size: 12 } } },
+                y: { grid: { color: '#e2e8f0' }, ticks: { color: '#64748b', font: { size: 12 }, callback: v => '￥' + v.toLocaleString() } }
+            }
+        }
+    });
+}
+
+// ==================== 板块二：贷款决策独立业务逻辑 ====================
+function runLoanDecision() {
+    const loan_amount = parseFloat(document.getElementById('loanIn').value) || 0;
+    const loan_years = parseInt(document.getElementById('loanYearsIn').value) || 15;
+    const r_loan = (parseFloat(document.getElementById('loanRateIn').value) || 0) / 100;
+    const preference = document.getElementById('repayPreference').value;
+
+    const months = loan_years * 12;
+    const m_rate = r_loan / 12;
+
+    let acp_monthly = 0;
+    let acp_total_interest = 0;
+    let acp_month_list = [];
+
+    if (m_rate > 0) {
+        acp_monthly = (loan_amount * m_rate * Math.pow(1 + m_rate, months)) / (Math.pow(1 + m_rate, months) - 1);
+        acp_total_interest = (acp_monthly * months) - loan_amount;
+    } else {
+        acp_monthly = loan_amount / months;
+    }
+    for(let m=1; m<=months; m++) acp_month_list.push(acp_monthly);
+
+    let ace_total_interest = 0;
+    let ace_month_list = [];
+    const ace_principal_m = loan_amount / months;
+
+    for(let m = 1; m <= months; m++) {
+        let interest_m = (loan_amount - ace_principal_m * (m - 1)) * m_rate;
+        ace_month_list.push(ace_principal_m + interest_m);
+        ace_total_interest += interest_m;
+    }
+
+    document.getElementById('acpFirst_text').innerText = '￥' + fmt(acp_monthly) + '/月';
+    document.getElementById('acpInterest_text').innerText = '￥' + fmt(acp_total_interest);
+    document.getElementById('aceFirst_text').innerText = '￥' + fmt(ace_month_list[0]) + '/月';
+    document.getElementById('aceInterest_text').innerText = '￥' + fmt(ace_total_interest);
+
+    let titleElement = document.getElementById('loanRecTitle');
+    let textElement = document.getElementById('loanRecText');
+    let savedInterest = acp_total_interest - ace_total_interest;
+
+    if (preference === 'minimize') {
+        titleElement.innerText = "💡 还款推荐：基于利息最少诉求，建议选择【等额本金】";
+        textElement.innerHTML = `由于等额本金方案的还款本金消退极快，总计利息支出仅 <strong>￥${fmt(ace_total_interest)}</strong>，能直接帮您省下 <strong>￥${fmt(savedInterest)}</strong> 的高额开销成本，极具性价比。`;
+    } else {
+        titleElement.innerText = "💡 还款推荐：基于前期现金流缓压诉求，建议选择【等额本息】";
+        textElement.innerHTML = `虽然等额本金省利息，但其首月月供高达 <strong>￥${fmt(ace_month_list[0])}</strong>。与之相比，<strong>等额本息</strong> 每月月供恒定为稳定的 <strong>￥${fmt(acp_monthly)}</strong>，能最大化维持您近年来的日常流动现金安全。`;
+    }
+
+    renderLoanChart(loan_years, acp_month_list, ace_month_list);
+}
+
+function renderLoanChart(loan_years, acp_list, ace_list) {
+    const ctx = document.getElementById('loanChart').getContext('2d');
+    let labels = [];
+    let drawAcp = [];
+    let drawAce = [];
+
+    for (let i = 0; i < loan_years * 12; i += 12) {
+        labels.push('第 ' + ((i/12)+1) + ' 年');
+        drawAcp.push(acp_list[i]);
+        drawAce.push(ace_list[i]);
+    }
+
+    if (loanChartInstance) loanChartInstance.destroy();
+
+    loanChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                { label: '等额本息 月供月度电平', data: drawAcp, backgroundColor: '#1e3a8a' },
+                { label: '等额本金 月供月度电平', data: drawAce, backgroundColor: '#b45309' }
+            ]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#1e293b', font: { size: 13, weight: 'bold' } } } },
+            scales: {
+                x: { grid: { color: '#e2e8f0' }, ticks: { color: '#64748b', font: { size: 12 } } },
+                y: { grid: { color: '#e2e8f0' }, ticks: { color: '#64748b', font: { size: 12 }, callback: v => '￥' + v.toLocaleString() } }
+            }
+        }
+    });
+}
+
+// 页面首屏首次渲染自启动
+window.onload = function() {
+    runSavingDecision();
+    runLoanDecision();
+};
+</script>
+</body>
+</html>

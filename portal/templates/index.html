@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>决策理论与方法 - 作业门户</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>决策理论与方法</h1>
+            <p class="subtitle">各组作业展示门户（共 21 组）</p>
+        </header>
+
+        <div class="grid">
+            {% for gid, g in groups.items() %}
+            <a href="/group/{{ gid }}" class="card {{ 'submitted' if g.status == '已提交' else 'pending' }}">
+                <div class="card-header">
+                    <span class="group-id">{{ g.name }}</span>
+                    <span class="badge {{ 'badge-submitted' if g.status == '已提交' else 'badge-pending' }}">
+                        {{ g.status }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    {% if g.status == "已提交" %}
+                        <h3>{{ g.title }}</h3>
+                        <p class="desc">{{ g.desc }}</p>
+                    {% else %}
+                        <h3 class="placeholder">—</h3>
+                        <p class="desc">作业尚未提交</p>
+                    {% endif %}
+                    {% if g.member_list %}
+                        <p class="members">👤 第{{ g.id }}组成员</p>
+                    {% endif %}
+                </div>
+                <div class="card-footer">
+                    {% if g.status == "已提交" %}
+                        <span class="action">点击查看 →</span>
+                    {% else %}
+                        <span class="action disabled">暂未开放</span>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        <footer>
+            <p>© 决策理论与方法课程 | 作业原文件未经修改，仅做统一展示</p>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,54 @@
+# Original homework with student names and IDs (keep local only)
+Homework/
+*.zip
+*.rar
+*.tar
+*.tar.gz
+
+# Deployment configs with server credentials
+deploy/
+
+# Generated chart images
+breakeven_chart.png
+npv_irr_chart.png
+
+# Python virtual environments
+env_Lecture/
+.venv/
+venv/
+ENV/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Logs and runtime files
+*.log
+.service_pids.json
+portal.log
+frpc.log
+frps.log
+
+# Large generated files
+output/
+Tutorial/
+
+# OS files
+Thumbs.db
+desktop.ini
+
+# Temporary files
+/tmp/
+*.tmp

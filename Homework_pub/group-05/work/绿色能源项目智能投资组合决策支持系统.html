@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>绿色能源项目智能投资组合决策支持系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #4f46e5; --primary-dark: #4338ca; --primary-light: #818cf8;
+            --secondary: #6b7280; --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+            --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0; --border-light: #f1f5f9;
+            --text: #0f172a; --text-secondary: #475569; --text-light: #94a3b8;
+            --shadow-sm: 0 1px 2px rgba(15,23,42,0.06); --shadow: 0 4px 12px rgba(15,23,42,0.08); --shadow-lg: 0 12px 32px rgba(15,23,42,0.12);
+        }
+        body { font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        .container { display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: linear-gradient(175deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%); color: white; padding: 20px 0; position: fixed; height: 100vh; overflow-y: auto; z-index: 100; box-shadow: 4px 0 24px rgba(30,27,75,0.2); }
+        .sidebar-header { padding: 0 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .sidebar-header h1 { font-size: 17px; font-weight: 700; color: #f8fafc; letter-spacing: 0.5px; }
+        .sidebar-header p { font-size: 12px; color: #a5b4fc; margin-top: 6px; font-weight: 400; }
+        .nav-menu { list-style: none; padding: 12px 0; }
+        .nav-menu li { padding: 12px 20px; cursor: pointer; transition: all 0.25s ease; font-size: 14px; display: flex; align-items: center; gap: 12px; border-left: 3px solid transparent; font-weight: 500; letter-spacing: 0.3px; }
+        .nav-menu li:hover { background: rgba(255,255,255,0.06); border-left-color: var(--primary-light); color: #c7d2fe; }
+        .nav-menu li.active { background: rgba(99,102,241,0.2); border-left-color: var(--primary-light); color: #a5b4fc; }
+        .nav-icon { width: 22px; text-align: center; font-size: 17px; }
+
+        /* Main */
+        .main-content { margin-left: 260px; flex: 1; padding: 32px; max-width: calc(100% - 260px); }
+        .page-header { margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid var(--border-light); }
+        .page-header h2 { font-size: 30px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; background: linear-gradient(135deg, #1e1b4b, #4f46e5); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .page-header p { color: #64748b; font-size: 15.5px; margin-top: 8px; font-weight: 500; letter-spacing: 0.2px; }
+
+        /* Card */
+        .card { background: var(--card); border-radius: 16px; padding: 28px; margin-bottom: 24px; box-shadow: var(--shadow); border: 1px solid var(--border-light); transition: box-shadow 0.3s ease, transform 0.3s ease; }
+        .card:hover { box-shadow: var(--shadow-lg); }
+        .card-title { font-size: 17px; font-weight: 700; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1.5px solid var(--border-light); display: flex; align-items: center; gap: 10px; color: var(--text); letter-spacing: 0.3px; }
+        .card-title .tag { font-size: 11px; padding: 4px 12px; border-radius: 20px; font-weight: 700; letter-spacing: 0.5px; }
+        .tag-input { background: #eef2ff; color: #4f46e5; }
+        .tag-output { background: #ecfdf5; color: #059669; }
+        .tag-explain { background: #fffbeb; color: #d97706; }
+        .tag-algo { background: #fdf2f8; color: #db2777; }
+
+        /* Form */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; }
+        .form-group label { font-size: 13.5px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.3px; }
+        .form-group input, .form-group select { padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 14.5px; font-family: inherit; font-weight: 500; color: var(--text); transition: all 0.2s ease; background: #fafbfc; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(79,70,229,0.08); }
+        .form-group input:hover, .form-group select:hover { border-color: #cbd5e1; }
+        .form-group input::placeholder { color: #cbd5e1; font-weight: 400; }
+        .form-group small { font-size: 11.5px; color: #94a3b8; font-weight: 500; letter-spacing: 0.2px; }
+
+        /* Button */
+        .btn { padding: 11px 22px; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.25s ease; display: inline-flex; align-items: center; gap: 8px; font-family: inherit; letter-spacing: 0.2px; box-shadow: var(--shadow-sm); }
+        .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+        .btn:active { transform: translateY(0); }
+        .btn-primary { background: linear-gradient(135deg, #4f46e5, #6366f1); color: white; }
+        .btn-primary:hover { background: linear-gradient(135deg, #4338ca, #4f46e5); }
+        .btn-success { background: linear-gradient(135deg, #059669, #10b981); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #dc2626, #ef4444); color: white; }
+        .btn-secondary { background: linear-gradient(135deg, #4b5563, #6b7280); color: white; }
+        .btn-outline { background: white; border: 1.5px solid var(--border); color: var(--text-secondary); box-shadow: none; }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: #fafbfc; }
+        .btn-algo { background: linear-gradient(135deg, #ec4899, #be185d); color: white; }
+        .btn-group { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+
+        /* 浮动返回按钮 */
+        .floating-back-btn {
+            position: fixed; bottom: 28px; right: 28px; z-index: 999;
+            padding: 12px 22px;
+            background: linear-gradient(135deg, #4b5563, #6b7280);
+            color: white; border: none; border-radius: 28px;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            box-shadow: 0 4px 18px rgba(75, 85, 99, 0.35);
+            transition: all 0.3s ease; letter-spacing: 0.5px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .floating-back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(75, 85, 99, 0.45);
+            background: linear-gradient(135deg, #374151, #4b5563);
+        }
+        @media (max-width: 768px) {
+            .floating-back-btn { bottom: 16px; right: 16px; padding: 10px 18px; font-size: 13px; }
+        }
+
+        /* Results */
+        .result-panel { background: linear-gradient(135deg, #f5f3ff 0%, #eef2ff 100%); border: 1px solid #e0e7ff; border-radius: 14px; padding: 24px; margin-top: 20px; }
+        .result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+        .result-item { background: white; padding: 14px 18px; border-radius: 10px; border-left: 3px solid var(--primary); box-shadow: var(--shadow-sm); transition: transform 0.2s ease; }
+        .result-item:hover { transform: translateY(-2px); }
+        .result-item .label { font-size: 11.5px; color: #94a3b8; letter-spacing: 0.6px; font-weight: 600; text-transform: uppercase; }
+        .result-item .value { font-size: 24px; font-weight: 800; color: var(--text); margin-top: 6px; letter-spacing: -0.5px; }
+        .result-item .unit { font-size: 12px; color: #94a3b8; margin-top: 4px; font-weight: 500; }
+
+        /* Recommendation */
+        .recommendation { padding: 16px 20px; border-radius: 12px; margin-top: 20px; font-weight: 700; font-size: 14.5px; line-height: 1.6; box-shadow: var(--shadow-sm); letter-spacing: 0.2px; }
+        .recommendation.accept { background: linear-gradient(135deg, #ecfdf5, #d1fae5); border: 1px solid #a7f3d0; color: #065f46; }
+        .recommendation.reject { background: linear-gradient(135deg, #fef2f2, #fecaca); border: 1px solid #fca5a5; color: #991b1b; }
+        .recommendation.neutral { background: linear-gradient(135deg, #fffbeb, #fef3c7); border: 1px solid #fcd34d; color: #92400e; }
+
+        /* Table */
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow-sm); }
+        .data-table th { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border-light); background: #f8fafc; font-weight: 700; font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px; }
+        .data-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border-light); font-weight: 500; background: white; transition: background 0.15s ease; }
+        .data-table tr:last-child td { border-bottom: none; }
+        .data-table tr:hover td { background: #f8fafc; }
+
+        /* Chart */
+        .chart-container { position: relative; height: 320px; margin-top: 20px; }
+
+        /* Steps */
+        .steps { counter-reset: step; }
+        .step { display: flex; gap: 14px; margin-bottom: 14px; padding: 14px; background: linear-gradient(135deg, #f8fafc, #f1f5f9); border-radius: 10px; border: 1px solid var(--border-light); transition: all 0.2s ease; }
+        .step:hover { box-shadow: var(--shadow-sm); }
+        .step::before { counter-increment: step; content: counter(step); width: 28px; height: 28px; background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; box-shadow: 0 2px 6px rgba(79,70,229,0.25); }
+        .step-content { font-size: 14px; color: var(--text-secondary); line-height: 1.7; }
+        .step-formula { font-family: 'Noto Sans SC', monospace; background: #f1f5f9; padding: 3px 8px; border-radius: 5px; font-size: 12.5px; color: var(--primary-dark); font-weight: 600; }
+
+        /* Sections */
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        /* === 项目表单容器：双列网格 === */
+        #project-forms { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+        .project-card { border: 1.5px solid var(--border-light); border-radius: 14px; padding: 16px; background: white; box-shadow: var(--shadow-sm); transition: box-shadow 0.25s ease, border-color 0.25s ease; }
+        .project-card:hover { box-shadow: var(--shadow); border-color: #e2e8f0; }
+        .project-card-header { display: flex; align-items: center; margin-bottom: 12px; }
+        .project-name-input { font-size: 16px; font-weight: 700; border: none; border-bottom: 2.5px solid var(--border); padding: 6px 0; width: 100%; color: var(--primary-dark); letter-spacing: 0.3px; transition: border-color 0.2s ease; }
+        .project-card .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .project-card .form-group { gap: 6px; }
+        .project-card .form-group.full-width { grid-column: 1 / -1; }
+        .project-card .form-group label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); letter-spacing: 0.3px; }
+        .project-card .form-group input { padding: 9px 12px; font-size: 14px; border-radius: 8px; font-weight: 500; }
+        .project-card .form-group small { font-size: 11px; color: #94a3b8; font-weight: 500; }
+        .project-name-input:focus { outline: none; border-bottom-color: var(--primary); }
+
+        /* === 投资组合字体美化 === */
+        .pf-section-label { font-size: 14px; font-weight: 700; color: var(--text); letter-spacing: 0.5px; margin-bottom: 8px; display: block; }
+        .pf-desc { font-size: 13px; color: #94a3b8; font-weight: 400; line-height: 1.7; margin-bottom: 10px; }
+        .pf-subtitle { font-size: 12.5px; font-weight: 600; color: #64748b; letter-spacing: 0.4px; margin-bottom: 4px; display: block; }
+        .pf-weights-area { margin-top: 20px; padding: 20px; background: #f0fdf4; border-radius: 12px; border: 1.5px solid #86efac; }
+        .pf-weights-area .pf-section-label { color: #166534; font-size: 14px; }
+        .pf-badge { font-size: 12px; padding: 4px 12px; border-radius: 20px; background: #dcfce7; color: #166534; font-weight: 700; letter-spacing: 0.3px; }
+        .pf-formula { font-size: 13px; color: #166534; margin-top: 12px; line-height: 1.8; font-weight: 500; }
+        .pf-config-label { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; padding: 10px 14px; background: #f8fafc; border-radius: 8px; border: 1.5px solid var(--border); transition: all 0.2s ease; color: var(--text-secondary); }
+        .pf-config-label:hover { border-color: var(--primary-light); background: #eef2ff; color: var(--primary); }
+        .pf-btn-small { padding: 7px 16px; font-size: 13px; font-weight: 600; letter-spacing: 0.3px; }
+        .cashflow-inputs { display: flex; gap: 8px; flex-wrap: wrap; }
+        .cf-input { width: 70px; padding: 7px; text-align: center; font-size: 13px; border: 1.5px solid var(--border); border-radius: 8px; transition: all 0.2s ease; }
+        .cf-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.08); }
+        .cf-label { font-size: 10px; color: var(--text-light); text-align: center; }
+        .portfolio-result { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); border: 1.5px solid #a7f3d0; border-radius: 14px; padding: 24px; margin-top: 20px; box-shadow: var(--shadow-sm); }
+        .portfolio-result h4 { color: #065f46; margin-bottom: 14px; font-size: 17px; font-weight: 600; }
+        .portfolio-projects { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+        .portfolio-project-tag { background: white; padding: 7px 16px; border-radius: 24px; font-size: 14px; font-weight: 600; color: #065f46; border: 1.5px solid #a7f3d0; box-shadow: var(--shadow-sm); transition: all 0.2s ease; }
+        .portfolio-project-tag:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+        /* === 预算进度条 === */
+        .budget-bar-container { background: #e2e8f0; border-radius: 10px; height: 30px; position: relative; overflow: hidden; margin: 10px 0; box-shadow: inset 0 1px 3px rgba(0,0,0,0.06); }
+        .budget-bar { height: 100%; border-radius: 10px; transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1); display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-size: 12px; font-weight: 700; color: white; }
+        .budget-bar.safe { background: linear-gradient(90deg, #059669, #10b981); }
+        .budget-bar.warning { background: linear-gradient(90deg, #d97706, #f59e0b); }
+        .budget-bar.danger { background: linear-gradient(90deg, #dc2626, #ef4444); }
+        .budget-text { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+
+        /* === 依赖关系树形图 (SVG) === */
+        .dependency-graph { padding: 24px; min-height: 200px; overflow-x: auto; }
+        .dependency-graph svg { display: block; margin: 0 auto; }
+        .tree-node rect { transition: all 0.3s ease; }
+        .tree-node:hover rect { filter: drop-shadow(0 4px 8px rgba(79,70,229,0.25)); stroke: var(--primary); stroke-width: 2.5; }
+        .tree-node text { pointer-events: none; }
+        .tree-link { fill: none; stroke: #93c5fd; stroke-width: 2; transition: stroke 0.3s ease; }
+        .tree-link:hover { stroke: var(--primary); stroke-width: 3; }
+        .tree-arrow { fill: #93c5fd; }
+        .mutex-link { fill: none; stroke: #fca5a5; stroke-width: 1.5; stroke-dasharray: 6,4; }
+        .mutex-badge { font-size: 10px; font-weight: 700; }
+        .mutex-rect { fill: rgba(254,202,202,0.15); stroke: #fca5a5; stroke-width: 1.5; stroke-dasharray: 8,4; rx: 16; }
+        .tree-legend { display: flex; justify-content: center; gap: 24px; margin-top: 16px; flex-wrap: wrap; font-size: 12px; }
+        .tree-legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-line { width: 24px; height: 2px; border-radius: 1px; }
+        .legend-line.depend { background: #93c5fd; }
+        .legend-line.mutex { background: repeating-linear-gradient(90deg, #fca5a5 0px, #fca5a5 6px, transparent 6px, transparent 10px); height: 2px; }
+        .legend-dot { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid var(--border); background: white; }
+
+        /* === 算法对比 === */
+        .algo-compare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 20px; }
+        .algo-card { border-radius: 16px; padding: 20px; border: 2px solid var(--border-light); box-shadow: var(--shadow-sm); transition: all 0.3s ease; }
+        .algo-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+        .algo-card.exhaustive { border-color: #a78bfa; background: linear-gradient(135deg, #faf5ff, #f5f3ff); }
+        .algo-card.greedy-npvr { border-color: #818cf8; background: linear-gradient(135deg, #eef2ff, #e0e7ff); }
+        .algo-card.greedy-npv { border-color: #fb923c; background: linear-gradient(135deg, #fff7ed, #ffedd5); }
+        .algo-card-header { font-size: 14px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .algo-card .metric { font-size: 26px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+        .algo-card .metric-label { font-size: 11.5px; color: var(--text-secondary); font-weight: 500; margin-top: 4px; }
+        .algo-card-detail { margin-top: 12px; font-size: 12.5px; color: #94a3b8; font-weight: 500; line-height: 1.7; }
+        .algo-badge { font-size: 10px; padding: 3px 10px; border-radius: 12px; font-weight: 700; }
+        .badge-optimal { background: #dcfce7; color: #166534; }
+        .badge-suboptimal { background: #fee2e2; color: #991b1b; }
+        .badge-feasible { background: #fffbeb; color: #92400e; }
+
+        /* === 对比表格 === */
+        .compare-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; margin-top: 16px; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); }
+        .compare-table th, .compare-table td { padding: 12px; text-align: center; border-bottom: 1px solid var(--border-light); }
+        .compare-table th { background: linear-gradient(135deg, #f8fafc, #f1f5f9); font-weight: 700; color: var(--text-secondary); font-size: 12.5px; }
+        .compare-table tr:last-child td { border-bottom: none; }
+        .compare-table .best { background: #ecfdf5; font-weight: 700; color: #065f46; }
+        .compare-table .worst { background: #fef2f2; color: #991b1b; }
+        .compare-table td { background: white; transition: background 0.15s ease; }
+        .compare-table tr:hover td { background: #f8fafc; }
+
+        /* === 滑动条控件 === */
+        .slider-group { margin-bottom: 24px; }
+        .slider-group label { display: flex; justify-content: space-between; align-items: center; font-size: 13.5px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+        .slider-group label span { font-weight: 700; color: var(--primary); font-size: 15px; }
+        .slider-track { width: 100%; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #e2e8f0, #f1f5f9); outline: none; -webkit-appearance: none; appearance: none; }
+        .slider-track::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--primary-light)); cursor: pointer; border: 3px solid white; box-shadow: 0 2px 8px rgba(79,70,229,0.35); transition: transform 0.15s ease; }
+        .slider-track::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        .slider-track::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--primary-light)); cursor: pointer; border: 3px solid white; box-shadow: 0 2px 8px rgba(79,70,229,0.35); }
+        .slider-range { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-light); margin-top: 6px; font-weight: 500; }
+        .sens-result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin-top: 20px; }
+        .sens-result-item { background: white; padding: 16px 20px; border-radius: 12px; border-left: 3px solid var(--primary); box-shadow: var(--shadow-sm); transition: all 0.2s ease; }
+        .sens-result-item:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+        .sens-result-item .label { font-size: 11.5px; color: var(--text-light); letter-spacing: 0.5px; font-weight: 500; }
+        .sens-result-item .value { font-size: 22px; font-weight: 700; color: var(--text); margin-top: 6px; letter-spacing: -0.3px; }
+        .sens-result-item .delta { font-size: 13px; margin-top: 4px; font-weight: 600; }
+        .delta-up { color: var(--success); }
+        .delta-down { color: var(--danger); }
+        .delta-same { color: var(--text-light); }
+
+        /* === 反例高亮 === */
+        .counter-example { background: linear-gradient(135deg, #fef3c7, #fde68a); border: 2px solid #fbbf24; border-radius: 14px; padding: 20px; margin: 14px 0; box-shadow: var(--shadow-sm); }
+        .counter-example h4 { color: #92400e; margin-bottom: 10px; font-weight: 700; }
+
+        .constraint-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+        .constraint-badge { padding: 5px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; }
+        .badge-mutex { background: linear-gradient(135deg, #fef2f2, #fee2e2); color: #991b1b; border: 1.5px solid #fca5a5; }
+        .badge-depend { background: linear-gradient(135deg, #eff6ff, #dbeafe); color: #1d4ed8; border: 1.5px solid #93c5fd; }
+
+        /* === 约束关系点击选择 === */
+        .constraint-selector { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+        .constraint-btn { padding: 7px 16px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: white; transition: all 0.2s ease; user-select: none; box-shadow: var(--shadow-sm); }
+        .constraint-btn:hover { border-color: var(--primary); box-shadow: var(--shadow); transform: translateY(-1px); }
+        .constraint-btn.selected { background: linear-gradient(135deg, #eef2ff, #e0e7ff); border-color: var(--primary); color: #4f46e5; font-weight: 700; box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+        .constraint-btn.disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+        .mutex-group-tag { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; background: linear-gradient(135deg, #fef2f2, #fee2e2); border: 1.5px solid #fca5a5; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: #991b1b; margin: 4px 6px 4px 0; box-shadow: var(--shadow-sm); }
+        .depend-tag { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; background: linear-gradient(135deg, #eff6ff, #dbeafe); border: 1.5px solid #93c5fd; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: #1d4ed8; margin: 4px 6px 4px 0; box-shadow: var(--shadow-sm); }
+        .tag-remove { background: none; border: none; color: inherit; cursor: pointer; font-size: 16px; font-weight: 700; padding: 0 2px; transition: color 0.15s ease; }
+        .tag-remove:hover { color: #dc2626; transform: scale(1.2); }
+
+        /* === 响应式 === */
+        @media (max-width: 768px) {
+            .sidebar { width: 100%; position: relative; height: auto; }
+            .main-content { margin-left: 0; max-width: 100%; padding: 20px; }
+            .container { flex-direction: column; }
+            .algo-compare { grid-template-columns: 1fr; }
+            #project-forms { grid-template-columns: 1fr; }
+            .page-header h2 { font-size: 22px; }
+            .card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h1>绿色能源项目智能投资组合决策支持系统</h1>
+                <p>基于多目标优化的交互式决策支持系统</p>
+            </div>
+            <ul class="nav-menu">
+                <li class="active" data-section="portfolio"><span class="nav-icon">🎯</span> 多项目投资组合</li>
+                <li data-section="overview"><span class="nav-icon">📊</span> 系统概览</li>
+            </ul>
+        </nav>
+
+        <main class="main-content">
+<!-- ========== 多项目投资组合（核心增强） ========== -->
+            <div id="portfolio" class="section active">
+                <div class="page-header">
+                    <h2>多项目投资组合选择</h2>
+                    <p>预算约束下，考虑互斥/依赖关系，穷举法 vs 贪心法对比分析</p>
+                </div>
+
+                <!-- 参数配置前置页面 -->
+                <div class="card" id="pf-config-card">
+                    <div class="card-title"><span class="tag tag-input">配置</span> 参数配置 - 自定义项目输入参数</div>
+                    <p class="pf-desc" style="margin-bottom:16px;">
+                        在此页面配置每个项目需要输入哪些参数。勾选需要在项目中显示的参数，取消勾选则隐藏并使用默认值。确认配置后将生成对应的项目输入表单。
+                    </p>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>项目数量</label>
+                            <input type="number" id="pf-config-count" value="6" min="1" max="20">
+                        </div>
+                    </div>
+
+                    <div style="margin-top:16px;">
+                        <label class="pf-section-label">可选参数（勾选需要在每个项目中显示的参数）</label>
+                        <p class="pf-desc">必有参数：项目名称、初始投资、项目寿命（无需勾选，默认显示）</p>
+                        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:10px;" id="pf-preset-fields">
+                            <label class="pf-config-label">
+                                <input type="checkbox" class="pf-config-field" value="cf" checked> 逐年现金流（逗号分隔）
+                            </label>
+                            <label class="pf-config-label">
+                                <input type="checkbox" class="pf-config-field" value="carbon" checked> 碳减排量（吨/年）
+                            </label>
+                            <label class="pf-config-label">
+                                <input type="checkbox" class="pf-config-field" value="jobs" checked> 就业岗位（个）
+                            </label>
+                            <label class="pf-config-label">
+                                <input type="checkbox" class="pf-config-field" value="strategy" checked> 战略评分（1-10分）
+                            </label>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:20px;">
+                        <label class="pf-section-label">自定义参数</label>
+                        <div id="pf-custom-fields-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <input type="text" id="pf-custom-name" placeholder="参数名称" style="padding:8px 12px; border:1px solid var(--border); border-radius:8px; width:140px; font-size:14px;">
+                            <select id="pf-custom-type" style="padding:8px 12px; border:1px solid var(--border); border-radius:8px; font-size:14px;">
+                                <option value="number">数字</option>
+                                <option value="text">文本</option>
+                            </select>
+                            <input type="text" id="pf-custom-unit" placeholder="单位(可选)" style="padding:8px 12px; border:1px solid var(--border); border-radius:8px; width:120px; font-size:14px;">
+                            <button class="btn btn-secondary" onclick="addCustomField()" style="padding:8px 16px; font-size:13px;">➕ 添加自定义参数</button>
+                        </div>
+                    </div>
+
+                    <div class="btn-group" style="margin-top:20px;">
+                        <button class="btn btn-primary" onclick="applyConfigAndShowInput()">✅ 确认配置并生成输入表单</button>
+                        <button class="btn btn-outline" onclick="resetConfigToDefault()">🔄 恢复默认配置</button>
+                    </div>
+
+                    <div style="margin-top:24px; padding-top:20px; border-top:1.5px solid var(--border-light);">
+                        <label class="pf-section-label" style="margin-bottom:10px;">📚 快速载入示例数据</label>
+                        <p class="pf-desc" style="margin-bottom:12px;">从预设示例中快速载入完整数据集，以表格形式预览后再进行求解。</p>
+                        <div class="btn-group" style="margin-top:0;">
+                            <button class="btn btn-algo" onclick="loadGreenEnergyExample()">🌱 绿色能源示例（报告）</button>
+                            <button class="btn btn-outline" onclick="loadPortfolioExample()">📖 一般示例</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 示例数据预览卡片 -->
+                <div class="card" id="pf-example-preview" style="display:none;">
+                    <div class="card-title"><span class="tag tag-explain">📋 示例数据预览</span> <span id="pf-example-title">示例数据</span></div>
+                    <p class="pf-desc" style="margin-bottom:16px;">以下表格展示了示例项目的完整参数，确认后点击下方按钮填入并求解。</p>
+                    <div style="overflow-x:auto; margin-bottom:20px;">
+                        <table class="data-table" id="pf-example-table">
+                            <thead></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom:16px;">
+                        <div style="padding:14px 18px; background:linear-gradient(135deg, #f0fdf4, #dcfce7); border-radius:10px; border:1.5px solid #86efac;">
+                            <div class="pf-desc" style="margin-bottom:4px;">总预算</div>
+                            <div style="font-size:20px; font-weight:800; color:#166534;" id="pf-example-budget">—</div>
+                        </div>
+                        <div style="padding:14px 18px; background:linear-gradient(135deg, #eef2ff, #e0e7ff); border-radius:10px; border:1.5px solid #93c5fd;">
+                            <div class="pf-desc" style="margin-bottom:4px;">折现率</div>
+                            <div style="font-size:20px; font-weight:800; color:#1d4ed8;" id="pf-example-rate">—</div>
+                        </div>
+                    </div>
+                    <div style="padding:12px 16px; background:linear-gradient(135deg, #fffbeb, #fef3c7); border-radius:10px; border:1.5px solid #fcd34d; margin-bottom:16px;">
+                        <div class="pf-desc" style="margin-bottom:4px; color:#92400e;">约束条件</div>
+                        <div style="font-size:13.5px; font-weight:600; color:#92400e;" id="pf-example-constraints">—</div>
+                    </div>
+                    <div class="btn-group" style="margin-top:0;">
+                        <button class="btn btn-primary" onclick="applyExampleData()">✅ 使用这些数据填入并求解</button>
+                        <button class="btn btn-outline" onclick="cancelExamplePreview()">❌ 取消，返回配置</button>
+                    </div>
+                </div>
+
+                <!-- 输入区域容器（根据配置动态渲染） -->
+                <div id="pf-input-area" style="display:none;">
+
+                <!-- 浮动返回按钮 - 始终可见 -->
+                <button class="floating-back-btn" onclick="backToConfig()" title="返回重新配置参数">⚙️ 返回重新配置</button>
+
+                <!-- 全局参数 -->
+                <div class="card">
+                    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span><span class="tag tag-input">输入</span> 全局参数</span>
+                        <button class="btn btn-outline" onclick="randomGenerateData()" style="padding:6px 14px;font-size:12.5px;">🎲 随机生成数据</button>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>总预算 (万元)</label>
+                            <input type="number" id="pf-budget" value="600" placeholder="万元">
+                        </div>
+                        <div class="form-group">
+                            <label>折现率 (%)</label>
+                            <input type="number" id="pf-rate" value="12" step="0.1" placeholder="%">
+                        </div>
+                        <div class="form-group">
+                            <label>项目数量</label>
+                            <input type="number" id="pf-count" value="6" min="2" max="15" onchange="updateProjectForms()">
+                        </div>
+                        <div class="form-group">
+                            <label>优化目标</label>
+                            <select id="pf-objective" onchange="toggleWeightInputs()">
+                                <option value="composite" selected>综合效益最大化（加权和法）</option>
+                                <option value="npv">总NPV最大化（基础目标）</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 权重设置（仅综合目标模式显示） -->
+                    <div id="pf-weights-area" class="pf-weights-area">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <label class="pf-section-label" style="color:#166534; margin-bottom:0;">📊 多目标权重设置</label>
+                            <span id="pf-weight-sum-badge" class="pf-badge">权重之和：1.00 ✓</span>
+                        </div>
+
+                        <!-- 固定基础权重 -->
+                        <div class="form-grid" id="pf-fixed-weights">
+                            <div class="form-group">
+                                <label>财务NPV权重</label>
+                                <input type="number" class="pf-weight-input" id="pf-w-npv" value="0.4" step="0.05" min="0" max="1" onchange="updateWeightSum()">
+                                <small>NPV权重</small>
+                            </div>
+                            <div class="form-group">
+                                <label>碳减排量权重</label>
+                                <input type="number" class="pf-weight-input" id="pf-w-carbon" value="0.3" step="0.05" min="0" max="1" onchange="updateWeightSum()">
+                                <small>碳减排权重</small>
+                            </div>
+                            <div class="form-group">
+                                <label>就业岗位权重</label>
+                                <input type="number" class="pf-weight-input" id="pf-w-jobs" value="0.2" step="0.05" min="0" max="1" onchange="updateWeightSum()">
+                                <small>就业权重</small>
+                            </div>
+                            <div class="form-group">
+                                <label>战略评分权重</label>
+                                <input type="number" class="pf-weight-input" id="pf-w-strategy" value="0.1" step="0.05" min="0" max="1" onchange="updateWeightSum()">
+                                <small>战略评分权重</small>
+                            </div>
+                        </div>
+
+                        <!-- 自定义数值参数权重（动态生成） -->
+                        <div id="pf-custom-weights" style="margin-top:12px;"></div>
+
+                        <!-- 权重总和提示 -->
+                        <p id="pf-weight-sum-msg" class="pf-desc" style="color:var(--danger); display:none;">
+                            ⚠️ 权重之和不等于1，请调整各权重使总和为1
+                        </p>
+
+                        <!-- 多目标综合评价理论说明 -->
+                        <div style="background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac;border-radius:12px;padding:18px 20px;margin-bottom:12px;">
+                            <div style="font-size:15px;font-weight:700;color:#166534;margin-bottom:10px;">📐 多目标综合评价理论</div>
+                            <p style="font-size:13.5px;color:#1a5c3a;line-height:1.8;margin-bottom:12px;">
+                                多目标决策方法通过设置多个评价维度，采用线性加权法将不同量纲的指标归一化后综合评分。综合目标函数的一般形式为：
+                            </p>
+                            <!-- 核心公式 -->
+                            <div style="text-align:center;padding:10px 0 14px;font-size:14px;">
+                                $$ \max Z = w_1 \cdot \dfrac{f_1}{f_{1\max}} + w_2 \cdot \dfrac{f_2}{f_{2\max}} + \cdots + w_k \cdot \dfrac{f_k}{f_{k\max}} $$
+                            </div>
+                            <div style="font-size:13px;color:#166534;font-weight:600;margin-bottom:8px;">式中各参数定义：</div>
+                            <div style="font-size:13px;color:#1a5c3a;line-height:2;">
+                                \(w_1, w_2, \ldots, w_k\)：各评价指标权重，权重总和满足 \(\displaystyle\sum_{i=1}^{k} w_i = 1\)；<br>
+                                \(f_1, f_2, \ldots, f_k\)：对应指标实际测算数值；<br>
+                                \(f_{1\max}, f_{2\max}, \ldots, f_{k\max}\)：全部可行方案里各指标最优最大值，用于消除指标量纲差异。
+                            </div>
+                        </div>
+                        <!-- 综合得分公式（动态更新） -->
+                        <p id="pf-formula-text" class="pf-formula">
+                            <strong>当前综合得分公式：</strong> \(\max Z = \displaystyle\sum_{k} w_k \cdot \dfrac{f_k}{f_{k\max}}\)
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 项目输入 -->
+                <div id="project-forms"></div>
+
+                <!-- 约束关系 -->
+                <div class="card">
+                    <div class="card-title"><span class="tag tag-input">输入</span> 约束关系</div>
+
+                    <!-- 互斥组 -->
+                    <div style="margin-bottom:24px;">
+                        <label class="pf-section-label">互斥组设置</label>
+                        <p class="pf-desc">点击选择互斥的项目（可多选），然后点击"添加互斥组"</p>
+                        <div id="mutex-selector" class="constraint-selector"></div>
+                        <div class="btn-group" style="margin-top:8px;">
+                            <button class="btn btn-secondary pf-btn-small" onclick="addMutexGroup()">➕ 添加互斥组</button>
+                            <button class="btn btn-outline pf-btn-small" onclick="clearMutexSelection()">清空选择</button>
+                        </div>
+                        <div id="mutex-groups-list" style="margin-top:10px;"></div>
+                    </div>
+
+                    <!-- 依赖关系 -->
+                    <div style="margin-bottom:10px;">
+                        <label class="pf-section-label">依赖关系设置</label>
+                        <p class="pf-desc">先选择父项目（可多选），再选择子项目（单选），然后点击"添加依赖"</p>
+                        <div style="margin-bottom:10px;">
+                            <span class="pf-subtitle">父项目：</span>
+                            <div id="dep-parent-selector" class="constraint-selector"></div>
+                        </div>
+                        <div style="margin-bottom:8px;">
+                            <span class="pf-subtitle">子项目：</span>
+                            <div id="dep-child-selector" class="constraint-selector"></div>
+                        </div>
+                        <div class="btn-group" style="margin-top:8px;">
+                            <button class="btn btn-secondary pf-btn-small" onclick="addDependency()">➕ 添加依赖</button>
+                            <button class="btn btn-outline pf-btn-small" onclick="clearDepSelection()">清空选择</button>
+                        </div>
+                        <div id="dependencies-list" style="margin-top:10px;"></div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-primary" onclick="calculatePortfolio()">🎯 求解最优组合</button>
+                    </div>
+                </div>
+
+                <!-- 最优组合结果 -->
+                <div class="card" id="pf-result-card" style="display:none;">
+                    <div class="card-title"><span class="tag tag-output">输出</span> 最优投资组合（穷举法）</div>
+                    <div id="pf-portfolio-result"></div>
+                    <div class="card-title" style="margin-top:20px;"><span class="tag tag-explain">解释</span> 组合比较图</div>
+                    <div class="chart-container"><canvas id="pfChart"></canvas></div>
+                </div>
+
+                <!-- 排名前五的投资组合 -->
+                <div class="card" id="pf-top5-card" style="display:none;">
+                    <div class="card-title"><span class="tag tag-output">输出</span> 🏆 排名前五的投资组合（含各项目明细指标）</div>
+                    <div id="pf-top5-container"></div>
+                </div>
+
+                <!-- 依赖关系可视化 -->
+                <div class="card" id="pf-dep-viz-card" style="display:none;">
+                    <div class="card-title"><span class="tag tag-explain">可视化</span> 项目依赖与互斥关系图</div>
+                    <div id="pf-dep-viz" class="dependency-graph"></div>
+                </div>
+
+                <!-- 算法对比 -->
+                <div class="card" id="pf-compare-card" style="display:none;">
+                    <div class="card-title"><span class="tag tag-algo">算法对比</span> 穷举法 vs 贪心法</div>
+
+                    <div class="algo-compare" id="pf-algo-compare"></div>
+
+                    <div class="card-title" style="margin-top:24px;"><span class="tag tag-explain">解释</span> 详细对比</div>
+                    <div style="overflow-x:auto;">
+                        <table class="compare-table" id="pf-compare-table">
+                            <thead></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                        <!-- 多目标综合评价理论说明 -->
+                        <div style="background:linear-gradient(135deg,#f5f3ff,#ede9fe);border:1px solid #a78bfa;border-radius:12px;padding:18px 20px;margin-top:16px;">
+                            <div style="font-size:15px;font-weight:700;color:#5b21b6;margin-bottom:10px;">📐 多目标综合评价理论</div>
+                            <p style="font-size:13.5px;color:#5b21b6;line-height:1.8;margin-bottom:12px;">
+                                多目标决策方法通过设置多个评价维度，采用线性加权法将不同量纲的指标归一化后综合评分。综合目标函数的一般形式为：
+                            </p>
+                            <div style="text-align:center;padding:8px 0 14px;font-size:14px;">
+                                $$ \max Z = w_1 \cdot \dfrac{f_1}{f_{1\max}} + w_2 \cdot \dfrac{f_2}{f_{2\max}} + \cdots + w_k \cdot \dfrac{f_k}{f_{k\max}} $$
+                            </div>
+                            <div style="font-size:13px;color:#5b21b6;font-weight:700;margin-bottom:8px;">式中各参数定义：</div>
+                            <div style="font-size:13px;color:#5b21b6;line-height:2.1;">
+                                \(w_1, w_2, \ldots, w_k\)：各评价指标权重，权重总和满足 \(\displaystyle\sum_{i=1}^{k} w_i = 1\)；<br>
+                                \(f_1, f_2, \ldots, f_k\)：对应指标实际测算数值；<br>
+                                \(f_{1\max}, f_{2\max}, \ldots, f_{k\max}\)：全部可行方案里各指标最优最大值，用于消除指标量纲差异。
+                            </div>
+                        </div>
+
+                </div>
+
+                <!-- 敏感性分析 -->
+                <div class="card" id="pf-sensitivity-card" style="display:none;">
+                    <div class="card-title"><span class="tag tag-explain">分析</span> 敏感性分析</div>
+                    <p class="pf-desc" style="margin-bottom:16px;">
+                        基于多目标综合评价理论（最大值归一化：f/f_max），实时分析预算和折现率变化对综合得分及各维度贡献的影响。
+                        图表展示综合得分曲线（左轴）及 NPV 绝对变化（右轴），可直观对比两类参数的敏感程度。
+                    </p>
+
+                    <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 24px;">
+                        <!-- 预算滑动条 -->
+                        <div class="slider-group">
+                            <label>总预算调整 <span id="sens-budget-val">100%</span></label>
+                            <input type="range" id="sens-budget-slider" class="slider-track" min="50" max="150" value="100" step="0.1"
+                                   oninput="onSensBudgetSliderChange()">
+                            <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+                                <input type="number" id="sens-budget-input" value="" step="1" min="0"
+                                       oninput="onSensBudgetInputChange()"
+                                       style="width:100px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:13px;text-align:center;">
+                                <span style="font-size:12px;color:var(--text-light);">万元</span>
+                            </div>
+                            <div class="slider-range">
+                                <span>50%</span><span>基准</span><span>150%</span>
+                            </div>
+                        </div>
+                        <!-- 折现率滑动条 -->
+                        <div class="slider-group">
+                            <label>折现率调整 <span id="sens-rate-val">基准</span></label>
+                            <input type="range" id="sens-rate-slider" class="slider-track" min="0" max="300" value="100" step="0.1"
+                                   oninput="onSensRateSliderChange()">
+                            <div style="display:flex;align-items:center;gap:6px;margin-top:6px;">
+                                <input type="number" id="sens-rate-input" value="" step="0.1" min="0"
+                                       oninput="onSensRateInputChange()"
+                                       style="width:100px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:13px;text-align:center;">
+                                <span style="font-size:12px;color:var(--text-light);">% 折现率</span>
+                            </div>
+                            <div class="slider-range">
+                                <span>0%</span><span>基准</span><span>+200%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 实时结果 -->
+                    <div id="pf-sensitivity-result" style="margin-top:16px;"></div>
+
+                    <!-- 对比图 -->
+                    <div class="chart-container" style="height:340px; margin-top:16px;">
+                        <canvas id="pfSensChart"></canvas>
+                    </div>
+                    <!-- 各维度贡献敏感性图 -->
+                    <div style="margin-top:8px; background:#f8fafc; border-radius:12px; padding:16px 20px; border:1px solid var(--border-light);">
+                        <div style="font-size:13px;font-weight:700;color:#475569;margin-bottom:12px;">📊 各维度归一化贡献敏感性（折现率变化，预算固定）</div>
+                        <div class="chart-container" style="height:240px;">
+                            <canvas id="pfSensDimChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                </div>
+            </div>
+
+            <!-- ========== 系统概览 ========== -->
+            <div id="overview" class="section">
+                <div class="page-header">
+                    <h2>系统概览</h2>
+                    <p>基于多目标优化的绿色能源项目智能投资组合决策支持系统</p>
+                </div>
+
+                <!-- 理论框架 -->
+                <div class="card">
+                    <div class="card-title">📖 理论框架</div>
+                    <div class="steps">
+                        <div class="step"><div class="step-content">
+                            <strong>确定型决策条件</strong><br>
+                            明确的决策目标 + 确定的自然状态 + 可选择的多个方案 + 可求得的损益值
+                        </div></div>
+                        <div class="step"><div class="step-content">
+                            <strong>经济效果评价指标</strong><br>
+                            价值型：净现值(NPV)、净年值(NAV) | 效率型：内部收益率(IRR)、净现值率(NPVR) | 时间型：投资回收期
+                        </div></div>
+                        <div class="step"><div class="step-content">
+                            <strong>多方案决策类型</strong><br>
+                            独立方案（各自检验经济性）| 互斥方案（只能选一个）| 依赖关系（前置条件）| 预算约束组合优化
+                        </div></div>
+                        <div class="step"><div class="step-content">
+                            <strong>多目标综合评价</strong><br>
+                            最大值归一化（f / f<sub>max</sub>）消除量纲差异 → 线性加权和 → 综合得分排序
+                        </div></div>
+                    </div>
+                </div>
+
+                <!-- 系统功能模块 -->
+                <div class="card">
+                    <div class="card-title">🔧 系统功能模块</div>
+
+                    <!-- 第一行：输入与配置 -->
+                    <h4 style="color:#7c3aed; margin: 16px 0 12px; font-size: 15px;">📥 数据输入与参数配置</h4>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 14px;">
+                        <div style="padding:16px; background:#f5f3ff; border-radius:10px; border-left:3px solid #7c3aed;">
+                            <h4 style="color:#6d28d9; margin-bottom:6px;">📋 参数配置</h4>
+                            <p style="font-size:13px; color:var(--text-light);">自定义项目输入参数字段（碳减排、就业、战略评分），支持添加自定义数值/文本参数</p>
+                        </div>
+                        <div style="padding:16px; background:#f5f3ff; border-radius:10px; border-left:3px solid #7c3aed;">
+                            <h4 style="color:#6d28d9; margin-bottom:6px;">📦 示例案例</h4>
+                            <p style="font-size:13px; color:var(--text-light);">内置经典反例和演示案例，一键填入并求解，直观理解贪心法的局限性</p>
+                        </div>
+                        <div style="padding:16px; background:#f5f3ff; border-radius:10px; border-left:3px solid #7c3aed;">
+                            <h4 style="color:#6d28d9; margin-bottom:6px;">🎲 随机数据生成</h4>
+                            <p style="font-size:13px; color:var(--text-light);">一键随机生成合理的项目数据（投资、现金流、非财务指标）以及互斥/依赖约束关系</p>
+                        </div>
+                    </div>
+
+                    <!-- 第二行：多目标与约束 -->
+                    <h4 style="color:#0891b2; margin: 20px 0 12px; font-size: 15px;">🎯 多目标评价与约束建模</h4>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 14px;">
+                        <div style="padding:16px; background:#ecfeff; border-radius:10px; border-left:3px solid #0891b2;">
+                            <h4 style="color:#0e7490; margin-bottom:6px;">⚖️ 多目标权重设置</h4>
+                            <p style="font-size:13px; color:var(--text-light);">财务NPV、碳减排量、就业岗位、战略评分四维权重 + 自定义参数权重，总和归一化约束</p>
+                        </div>
+                        <div style="padding:16px; background:#ecfeff; border-radius:10px; border-left:3px solid #0891b2;">
+                            <h4 style="color:#0e7490; margin-bottom:6px;">🔗 约束关系管理</h4>
+                            <p style="font-size:13px; color:var(--text-light);">点击式互斥组设置（组内至多选一）+ 依赖关系设置（子项目需父项目先行选中）</p>
+                        </div>
+                        <div style="padding:16px; background:#ecfeff; border-radius:10px; border-left:3px solid #0891b2;">
+                            <h4 style="color:#0e7490; margin-bottom:6px;">📐 综合效益最大化</h4>
+                            <p style="font-size:13px; color:var(--text-light);">支持"综合效益最大化"和"总NPV最大化"两种优化目标自由切换</p>
+                        </div>
+                    </div>
+
+                    <!-- 第三行：求解与对比 -->
+                    <h4 style="color:#dc2626; margin: 20px 0 12px; font-size: 15px;">💡 算法求解与对比分析</h4>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 14px;">
+                        <div style="padding:16px; background:#fef2f2; border-radius:10px; border-left:3px solid #dc2626;">
+                            <h4 style="color:#b91c1c; margin-bottom:6px;">🔍 穷举法求解</h4>
+                            <p style="font-size:13px; color:var(--text-light);">遍历所有可行组合（最多2<sup>n</sup>种），在约束下筛选并排序，保证全局最优解</p>
+                        </div>
+                        <div style="padding:16px; background:#fef2f2; border-radius:10px; border-left:3px solid #dc2626;">
+                            <h4 style="color:#b91c1c; margin-bottom:6px;">⚡ 贪心法求解</h4>
+                            <p style="font-size:13px; color:var(--text-light);">按综合得分/NPVR/NPV降序排列后依次选取，速度快但不保证全局最优</p>
+                        </div>
+                        <div style="padding:16px; background:#fef2f2; border-radius:10px; border-left:3px solid #dc2626;">
+                            <h4 style="color:#b91c1c; margin-bottom:6px;">🏆 排名前五组合</h4>
+                            <p style="font-size:13px; color:var(--text-light);">展示穷举法排名前五的投资组合，包含各项目明细指标、NPV可行性等完整信息</p>
+                        </div>
+                    </div>
+
+                    <!-- 第四行：可视化和敏感性 -->
+                    <h4 style="color:#16a34a; margin: 20px 0 12px; font-size: 15px;">📊 可视化与敏感性分析</h4>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 14px;">
+                        <div style="padding:16px; background:#f0fdf4; border-radius:10px; border-left:3px solid #16a34a;">
+                            <h4 style="color:#15803d; margin-bottom:6px;">📈 敏感性分析</h4>
+                            <p style="font-size:13px; color:var(--text-light);">预算50%-150%、折现率0%-300%实时联动分析，支持滑块拖拽和数值手动输入</p>
+                        </div>
+                        <div style="padding:16px; background:#f0fdf4; border-radius:10px; border-left:3px solid #16a34a;">
+                            <h4 style="color:#15803d; margin-bottom:6px;">📊 维度贡献分析</h4>
+                            <p style="font-size:13px; color:var(--text-light);">各维度归一化贡献随折现率变化的敏感性曲线，直观展示多目标权衡关系</p>
+                        </div>
+                        <div style="padding:16px; background:#f0fdf4; border-radius:10px; border-left:3px solid #16a34a;">
+                            <h4 style="color:#15803d; margin-bottom:6px;">🕸️ 约束关系可视化</h4>
+                            <p style="font-size:13px; color:var(--text-light);">Canvas绘制项目互斥/依赖关系网络图，直观展示项目间约束拓扑结构</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+<script>
+// ============ 全局状态 ============
+let charts = {};
+let projectData = [];
+let portfolioConfig = {
+    count: 6,
+    fields: { name: true, invest: true, life: true, cf: true, mgroup: true, dep: true, carbon: true, jobs: true, strategy: true },
+    customFields: []
+};
+let _mutexGroups = [];
+let _dependencies = [];
+
+// ============ 导航切换 ============
+document.querySelectorAll('.nav-menu li').forEach(item => {
+    item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-menu li').forEach(l => l.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        item.classList.add('active');
+        document.getElementById(item.dataset.section).classList.add('active');
+    });
+});
+
+// ============ 多项目投资组合（核心增强） ============
+
+function toggleWeightInputs() {
+    const objective = document.getElementById('pf-objective').value;
+    const weightsArea = document.getElementById('pf-weights-area');
+    const isComposite = objective === 'composite';
+    weightsArea.style.display = isComposite ? 'block' : 'none';
+    if (isComposite) {
+        renderDynamicWeights();
+        updateWeightSum();
+    }
+}
+
+function renderDynamicWeights() {
+    const container = document.getElementById('pf-custom-weights');
+    const numCustomFields = portfolioConfig.customFields.filter(f => f.type === 'number');
+    if (numCustomFields.length === 0) {
+        container.innerHTML = '';
+        updateFormulaText();
+        return;
+    }
+    let html = '<label style="font-size:13px; font-weight:600; margin-bottom:8px; display:block; color:#166534;">📎 自定义数值参数权重</label><div class="form-grid">';
+    numCustomFields.forEach((f, i) => {
+        const unitLabel = f.unit ? ` (${f.unit})` : '';
+        html += `
+            <div class="form-group">
+                <label>${f.name}${unitLabel}权重</label>
+                <input type="number" class="pf-weight-input pf-weight-custom" data-field-name="${f.name}" value="0" step="0.05" min="0" max="1" onchange="updateWeightSum()">
+                <small>${f.name}权重</small>
+            </div>`;
+    });
+    html += '</div>';
+    container.innerHTML = html;
+    updateFormulaText();
+}
+
+function updateWeightSum() {
+    const inputs = document.querySelectorAll('.pf-weight-input');
+    let sum = 0;
+    inputs.forEach(input => {
+        sum += parseFloat(input.value) || 0;
+    });
+    const badge = document.getElementById('pf-weight-sum-badge');
+    const msg = document.getElementById('pf-weight-sum-msg');
+    const sumStr = sum.toFixed(2);
+    if (Math.abs(sum - 1) < 0.001) {
+        badge.textContent = `权重之和：${sumStr} ✓`;
+        badge.style.background = '#dcfce7';
+        badge.style.color = '#166534';
+        msg.style.display = 'none';
+    } else {
+        badge.textContent = `权重之和：${sumStr} ✗`;
+        badge.style.background = '#fee2e2';
+        badge.style.color = '#991b1b';
+        msg.style.display = 'block';
+    }
+}
+
+function updateFormulaText() {
+    const numCustomFields = portfolioConfig.customFields.filter(f => f.type === 'number');
+    // 按多目标综合评价理论：maxZ = Σ wk * (fk / fk_max)
+    // 基础四维度 + 自定义字段
+    const count = 4 + numCustomFields.length;
+    const termStr = Array.from({length: count}, (_, i) => {
+        const idx = i + 1;
+        return `w_{${idx}}\\cdot\\dfrac{f_{${idx}}}{f_{${idx}\\text{max}}}`;
+    }).join(' + ');
+    const el = document.getElementById('pf-formula-text');
+    if (!el) return;
+    el.innerHTML = `<strong>当前综合目标函数（${count}维度）：</strong>&ensp;\\(\\max Z = ${termStr}\\)`;
+    if (window.renderMathInElement) {
+        renderMathInElement(el, {
+            delimiters: [
+                {left: '\\(', right: '\\)', display: false},
+                {left: '$$',  right: '$$',  display: true}
+            ],
+            throwOnError: false
+        });
+    }
+}
+
+function updateProjectForms() {
+    const count = parseInt(document.getElementById('pf-count').value) || 6;
+    if (portfolioConfig) portfolioConfig.count = count;
+    const container = document.getElementById('project-forms');
+    const fields = portfolioConfig && portfolioConfig.fields ? portfolioConfig.fields : { name: true, invest: true, life: true, cf: true, mgroup: true, dep: true };
+    // name, invest, life 为必有参数，始终显示
+    fields.name = true; fields.invest = true; fields.life = true;
+    const customFields = portfolioConfig ? portfolioConfig.customFields : [];
+    const defaults = [
+        { name: '项目A', inv: 200, cf: '50,50,50,50,50,50,50,50', life: 8, mg: 1, dep: 0 },
+        { name: '项目B', inv: 300, cf: '70,70,70,70,70,70,70,70,70,70', life: 10, mg: 1, dep: 0 },
+        { name: '项目C', inv: 150, cf: '40,40,40,40,40,40', life: 6, mg: 0, dep: 1 },
+        { name: '项目D', inv: 100, cf: '30,30,30,30,30', life: 5, mg: 0, dep: 0 },
+        { name: '项目E', inv: 80, cf: '20,20,20,20,20', life: 5, mg: 0, dep: 0 },
+        { name: '项目F', inv: 120, cf: '35,35,35,35,35,35,35', life: 7, mg: 0, dep: 0 },
+    ];
+
+    let html = '';
+    for (let i = 0; i < count; i++) {
+        const d = defaults[i] || { name: `项目${String.fromCharCode(65+i)}`, inv: 100, cf: '30,30,30,30,30', life: 5, mg: 0, dep: 0 };
+
+        // 构建header
+        let headerHtml = '<div class="project-card-header">';
+        headerHtml += `<input type="text" class="project-name-input" id="pf-name-${i}" value="${d.name}" placeholder="项目名称">`;
+        headerHtml += '</div>';
+
+        // 构建form-grid
+        let formItems = [];
+        formItems.push(`<div class="form-group"><label>初始投资 (万元)</label><input type="number" id="pf-inv-${i}" value="${d.inv}" placeholder="万元"></div>`);
+        formItems.push(`<div class="form-group"><label>项目寿命 (年)</label><input type="number" id="pf-life-${i}" value="${d.life}" placeholder="年"></div>`);
+        if (fields.cf) {
+            const cfValues = d.cf.split(',');
+            let cfHtml = `<div class="form-group full-width"><label>逐年现金流 (万元/年)</label><div class="cashflow-inputs" id="pf-cf-row-${i}">`;
+            cfValues.forEach((v, yi) => {
+                cfHtml += `<div><input type="number" class="cf-input" id="pf-cf-${i}-${yi}" value="${v.trim()}" title="第${yi+1}年"><div class="cf-label">第${yi+1}年</div></div>`;
+            });
+            cfHtml += `</div><div class="btn-group" style="margin-top:8px;"><button type="button" class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" onclick="addCFYear(${i})">+ 增加一年</button><button type="button" class="btn btn-outline" style="padding:6px 12px;font-size:12px;" onclick="removeCFYear(${i})">- 减少一年</button></div><small>可直接修改各年数值，或点击按钮调整年数</small></div>`;
+            formItems.push(cfHtml);
+        }
+        // 非财务指标
+        if (fields.carbon) {
+            formItems.push(`<div class="form-group"><label>碳减排量 (吨/年)</label><input type="number" id="pf-carbon-${i}" value="${d.carbon || 0}" placeholder="吨/年"></div>`);
+        }
+        if (fields.jobs) {
+            formItems.push(`<div class="form-group"><label>就业岗位 (个)</label><input type="number" id="pf-jobs-${i}" value="${d.jobs || 0}" placeholder="个"></div>`);
+        }
+        if (fields.strategy) {
+            formItems.push(`<div class="form-group"><label>战略评分 (1-10分)</label><input type="number" id="pf-strategy-${i}" value="${d.strategy || 5}" min="1" max="10" placeholder="1-10"></div>`);
+        }
+        // 自定义参数
+        customFields.forEach((f, fi) => {
+            const inputType = f.type === 'number' ? 'number' : 'text';
+            const unitLabel = f.unit ? ` (${f.unit})` : '';
+            formItems.push(`<div class="form-group"><label>${f.name}${unitLabel}</label><input type="${inputType}" id="pf-custom-${i}-${fi}" value="" placeholder="${f.name}"></div>`);
+        });
+
+        let formGridHtml = formItems.length > 0 ? `<div class="form-grid">${formItems.join('')}</div>` : '';
+
+        html += `<div class="project-card">${headerHtml}${formGridHtml}</div>`;
+    }
+    container.innerHTML = html;
+    renderConstraintSelectors();
+}
+
+// 设置某个项目的逐年现金流输入框（用于示例函数）
+function setProjectCF(i, cfStr) {
+    const cfValues = cfStr.split(',');
+    const cfRow = document.getElementById(`pf-cf-row-${i}`);
+    if (!cfRow) return;
+    cfRow.innerHTML = '';
+    cfValues.forEach((v, yi) => {
+        cfRow.innerHTML += `<div><input type="number" class="cf-input" id="pf-cf-${i}-${yi}" value="${v.trim()}" title="第${yi+1}年"><div class="cf-label">第${yi+1}年</div></div>`;
+    });
+}
+
+// 增加某项目的一年现金流输入框
+function addCFYear(projectIdx) {
+    const cfRow = document.getElementById(`pf-cf-row-${projectIdx}`);
+    if (!cfRow) return;
+    const year = cfRow.children.length;
+    const div = document.createElement('div');
+    div.innerHTML = `<input type="number" class="cf-input" id="pf-cf-${projectIdx}-${year}" value="0" title="第${year+1}年"><div class="cf-label">第${year+1}年</div>`;
+    cfRow.appendChild(div);
+}
+
+// 减少某项目的一年现金流输入框
+function removeCFYear(projectIdx) {
+    const cfRow = document.getElementById(`pf-cf-row-${projectIdx}`);
+    if (!cfRow || cfRow.children.length <= 1) return;
+    cfRow.removeChild(cfRow.lastChild);
+}
+
+// ============ 随机生成数据 ============
+function randomGenerateData() {
+    const count = parseInt(document.getElementById('pf-count').value) || 6;
+    const rate = (parseFloat(document.getElementById('pf-rate').value) || 12) / 100;
+    const fields = portfolioConfig?.fields || {};
+    const customFields = portfolioConfig?.customFields || [];
+    const numCustomNumberFields = customFields.filter(f => f.type === 'number');
+
+    // 第一步：生成各项目的投资额
+    const investments = [];
+    for (let i = 0; i < count; i++) {
+        investments.push(Math.round(50 + Math.random() * 350)); // 50-400万
+    }
+    const totalInvest = investments.reduce((a, b) => a + b, 0);
+
+    // 第二步：预算覆盖总投资的40%-65%
+    const budget = Math.round(totalInvest * (0.4 + Math.random() * 0.25));
+    document.getElementById('pf-budget').value = budget;
+
+    // 第三步：逐个生成项目数据
+    for (let i = 0; i < count; i++) {
+        const invest = investments[i];
+        const nameInput = document.getElementById(`pf-name-${i}`);
+        if (nameInput) nameInput.value = '项目' + String.fromCharCode(65 + i);
+
+        const invInput = document.getElementById(`pf-inv-${i}`);
+        if (invInput) invInput.value = invest;
+
+        // 寿命：4-12年
+        const life = Math.floor(4 + Math.random() * 9);
+
+        // 现金流：总未折现CF = 投资的 1.3-2.5 倍，保证NPV为正
+        const totalCF = invest * (1.3 + Math.random() * 1.2);
+        const baseYearlyCF = totalCF / life;
+
+        const cfRow = document.getElementById(`pf-cf-row-${i}`);
+        if (cfRow) {
+            cfRow.innerHTML = '';
+            for (let y = 0; y < life; y++) {
+                // 每年现金流在基准值上下浮动±40%
+                const cf = Math.round(baseYearlyCF * (0.6 + Math.random() * 0.8));
+                cfRow.innerHTML += `<div><input type="number" class="cf-input" id="pf-cf-${i}-${y}" value="${cf}" title="第${y+1}年"><div class="cf-label">第${y+1}年</div></div>`;
+            }
+        }
+
+        // 非财务指标
+        if (fields.carbon) {
+            const el = document.getElementById(`pf-carbon-${i}`);
+            if (el) el.value = Math.round(100 + Math.random() * 1900);
+        }
+        if (fields.jobs) {
+            const el = document.getElementById(`pf-jobs-${i}`);
+            if (el) el.value = Math.round(10 + Math.random() * 190);
+        }
+        if (fields.strategy) {
+            const el = document.getElementById(`pf-strategy-${i}`);
+            if (el) el.value = Math.round(3 + Math.random() * 7);
+        }
+
+        // 自定义数值参数
+        numCustomNumberFields.forEach((f, fi) => {
+            const realIdx = customFields.indexOf(f);
+            const el = document.getElementById(`pf-custom-${i}-${realIdx}`);
+            if (el) el.value = Math.round(Math.random() * 100);
+        });
+    }
+
+    // 第四步：随机生成约束关系
+    _mutexGroups = [];
+    _dependencies = [];
+
+    // --- 互斥组：随机选0-2组，每组2-3个项目，项目不重复入组 ---
+    const usedInMutex = new Set();
+    const maxMutex = Math.min(2, Math.floor(count / 2));
+    const numMutex = Math.random() < 0.35 ? 0 : (1 + Math.floor(Math.random() * maxMutex));
+
+    for (let g = 0; g < numMutex; g++) {
+        const available = [];
+        for (let i = 0; i < count; i++) {
+            if (!usedInMutex.has(i)) available.push(i);
+        }
+        if (available.length < 2) break;
+        const groupSize = Math.min(2 + Math.floor(Math.random() * 2), available.length);
+        const group = [];
+        for (let s = 0; s < groupSize; s++) {
+            const idx = Math.floor(Math.random() * available.length);
+            group.push(available[idx]);
+            usedInMutex.add(available[idx]);
+            available.splice(idx, 1);
+        }
+        _mutexGroups.push(group);
+    }
+
+    // --- 依赖关系：随机选0-2组，子项目依赖1-2个编号更小的父项目，避免循环 ---
+    const maxDeps = Math.min(2, count - 1);
+    const numDeps = Math.random() < 0.35 ? 0 : (1 + Math.floor(Math.random() * maxDeps));
+
+    for (let d = 0; d < numDeps; d++) {
+        let added = false;
+        for (let attempt = 0; attempt < 30 && !added; attempt++) {
+            // 子项目从索引1开始（至少需要一个编号更小的父项目）
+            const child = 1 + Math.floor(Math.random() * (count - 1));
+            // 已有该子项目的依赖则跳过
+            if (_dependencies.some(dep => dep.child === child)) continue;
+
+            // 候选父项目：索引 < child 且不在同一互斥组
+            const candidates = [];
+            for (let p = 0; p < child; p++) {
+                let conflict = false;
+                for (const group of _mutexGroups) {
+                    if (group.includes(child) && group.includes(p)) { conflict = true; break; }
+                }
+                if (!conflict) candidates.push(p);
+            }
+            if (candidates.length === 0) continue;
+
+            const numParents = Math.min(1 + Math.floor(Math.random() * 2), candidates.length);
+            const parents = [];
+            const temp = [...candidates];
+            for (let s = 0; s < numParents; s++) {
+                const idx = Math.floor(Math.random() * temp.length);
+                parents.push(temp[idx]);
+                temp.splice(idx, 1);
+            }
+            _dependencies.push({ child, parents });
+            added = true;
+        }
+    }
+
+    // 渲染约束UI
+    renderMutexGroups();
+    renderDependencies();
+    renderConstraintSelectors();
+}
+
+// ============ 参数配置管理 ============
+function addCustomField() {
+    const name = document.getElementById('pf-custom-name').value.trim();
+    const type = document.getElementById('pf-custom-type').value;
+    const unit = document.getElementById('pf-custom-unit').value.trim();
+    if (!name) { alert('请输入参数名称'); return; }
+    if (portfolioConfig.customFields.some(f => f.name === name)) {
+        alert('该参数名称已存在'); return;
+    }
+    portfolioConfig.customFields.push({ name, type, unit });
+    renderCustomFieldsList();
+    document.getElementById('pf-custom-name').value = '';
+    document.getElementById('pf-custom-unit').value = '';
+}
+
+function removeCustomField(index) {
+    portfolioConfig.customFields.splice(index, 1);
+    renderCustomFieldsList();
+}
+
+function renderCustomFieldsList() {
+    const container = document.getElementById('pf-custom-fields-list');
+    if (portfolioConfig.customFields.length === 0) {
+        container.innerHTML = '<p class="pf-desc">暂无自定义参数</p>';
+        return;
+    }
+    container.innerHTML = portfolioConfig.customFields.map((f, i) => `
+        <div style="display:flex; align-items:center; gap:8px; padding:8px 12px; background:#f0f9ff; border-radius:6px; border:1px solid #bae6fd;">
+            <span style="font-size:13px; flex:1;"><strong>${f.name}</strong> <span style="color:var(--text-light);">(${f.type}${f.unit ? ', ' + f.unit : ''})</span></span>
+            <button onclick="removeCustomField(${i})" style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:16px;">✕</button>
+        </div>
+    `).join('');
+}
+
+function applyConfigAndShowInput() {
+    portfolioConfig.count = parseInt(document.getElementById('pf-config-count').value) || 6;
+    const checkboxes = document.querySelectorAll('.pf-config-field');
+    portfolioConfig.fields = { name: true, invest: true, life: true };
+    checkboxes.forEach(cb => {
+        portfolioConfig.fields[cb.value] = cb.checked;
+    });
+    document.getElementById('pf-count').value = portfolioConfig.count;
+    document.getElementById('pf-config-card').style.display = 'none';
+    document.getElementById('pf-input-area').style.display = 'block';
+    updateProjectForms();
+    // 如果当前是综合目标模式，重新渲染动态权重
+    if (document.getElementById('pf-objective').value === 'composite') {
+        renderDynamicWeights();
+        updateWeightSum();
+    }
+}
+
+function resetConfigToDefault() {
+    document.getElementById('pf-config-count').value = 6;
+    document.querySelectorAll('.pf-config-field').forEach(cb => cb.checked = true);
+    portfolioConfig.fields = { name: true, invest: true, life: true };
+    portfolioConfig.customFields = [];
+    renderCustomFieldsList();
+}
+
+function backToConfig() {
+    document.getElementById('pf-config-card').style.display = 'block';
+    document.getElementById('pf-input-area').style.display = 'none';
+    document.getElementById('pf-example-preview').style.display = 'none';
+    document.getElementById('pf-dep-viz-card').style.display = 'none';
+    document.getElementById('pf-compare-card').style.display = 'none';
+    document.getElementById('pf-result-card').style.display = 'none';
+    document.getElementById('pf-top5-card').style.display = 'none';
+    document.getElementById('pf-sensitivity-card').style.display = 'none';
+    _previewExample = null;
+    window._baselineResult = null;
+}
+
+// ============ 约束关系点击式输入 ============
+function getProjectNames() {
+    const count = parseInt(document.getElementById('pf-count').value) || 6;
+    const names = [];
+    for (let i = 0; i < count; i++) {
+        const el = document.getElementById(`pf-name-${i}`);
+        names.push(el ? el.value : `项目${i + 1}`);
+    }
+    return names;
+}
+
+function renderConstraintSelectors() {
+    const names = getProjectNames();
+    const count = names.length;
+
+    // 互斥组选择器
+    const mutexContainer = document.getElementById('mutex-selector');
+    if (mutexContainer) {
+        mutexContainer.innerHTML = names.map((name, i) =>
+            `<button type="button" class="constraint-btn" data-idx="${i}" onclick="toggleMutexBtn(this)" title="项目${i+1}: ${name}">${i+1}. ${name}</button>`
+        ).join('');
+    }
+
+    // 依赖父项目选择器
+    const parentContainer = document.getElementById('dep-parent-selector');
+    if (parentContainer) {
+        parentContainer.innerHTML = names.map((name, i) =>
+            `<button type="button" class="constraint-btn" data-idx="${i}" onclick="toggleDepParent(this)" title="项目${i+1}: ${name}">${i+1}. ${name}</button>`
+        ).join('');
+    }
+
+    // 依赖子项目选择器
+    const childContainer = document.getElementById('dep-child-selector');
+    if (childContainer) {
+        childContainer.innerHTML = names.map((name, i) =>
+            `<button type="button" class="constraint-btn" data-idx="${i}" onclick="toggleDepChild(this)" title="项目${i+1}: ${name}">${i+1}. ${name}</button>`
+        ).join('');
+    }
+
+    renderMutexGroups();
+    renderDependencies();
+}
+
+// --- 互斥组 ---
+function toggleMutexBtn(btn) {
+    btn.classList.toggle('selected');
+}
+
+function addMutexGroup() {
+    const selected = Array.from(document.querySelectorAll('#mutex-selector .constraint-btn.selected'))
+        .map(btn => parseInt(btn.dataset.idx));
+    if (selected.length < 2) {
+        alert('请至少选择2个项目作为互斥组');
+        return;
+    }
+    _mutexGroups.push(selected);
+    clearMutexSelection();
+    renderMutexGroups();
+}
+
+function clearMutexSelection() {
+    document.querySelectorAll('#mutex-selector .constraint-btn').forEach(btn => btn.classList.remove('selected'));
+}
+
+function removeMutexGroup(index) {
+    _mutexGroups.splice(index, 1);
+    renderMutexGroups();
+}
+
+function renderMutexGroups() {
+    const container = document.getElementById('mutex-groups-list');
+    const names = getProjectNames();
+    if (_mutexGroups.length === 0) {
+        container.innerHTML = '<p class="pf-desc">暂无互斥组</p>';
+        return;
+    }
+    container.innerHTML = '<div class="pf-desc" style="margin-bottom:4px;">已添加互斥组（每组内最多选一个）：</div>' +
+        _mutexGroups.map((group, gi) => {
+            const groupNames = group.map(idx => names[idx] || `项目${idx+1}`).join('、');
+            return `<span class="mutex-group-tag">组${gi+1}: ${groupNames}<button class="tag-remove" onclick="removeMutexGroup(${gi})" title="删除">&times;</button></span>`;
+        }).join('');
+}
+
+// --- 依赖关系 ---
+function toggleDepParent(btn) {
+    btn.classList.toggle('selected');
+}
+
+function toggleDepChild(btn) {
+    // 子项目单选：先取消其他选中
+    document.querySelectorAll('#dep-child-selector .constraint-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+}
+
+function addDependency() {
+    const parents = Array.from(document.querySelectorAll('#dep-parent-selector .constraint-btn.selected'))
+        .map(btn => parseInt(btn.dataset.idx));
+    const childBtn = document.querySelector('#dep-child-selector .constraint-btn.selected');
+    if (parents.length === 0) {
+        alert('请至少选择一个父项目');
+        return;
+    }
+    if (!childBtn) {
+        alert('请选择一个子项目');
+        return;
+    }
+    const child = parseInt(childBtn.dataset.idx);
+    if (parents.includes(child)) {
+        alert('子项目不能与父项目相同');
+        return;
+    }
+    _dependencies.push({ child, parents });
+    clearDepSelection();
+    renderDependencies();
+}
+
+function clearDepSelection() {
+    document.querySelectorAll('#dep-parent-selector .constraint-btn').forEach(btn => btn.classList.remove('selected'));
+    document.querySelectorAll('#dep-child-selector .constraint-btn').forEach(btn => btn.classList.remove('selected'));
+}
+
+function removeDependency(index) {
+    _dependencies.splice(index, 1);
+    renderDependencies();
+}
+
+function renderDependencies() {
+    const container = document.getElementById('dependencies-list');
+    const names = getProjectNames();
+    if (_dependencies.length === 0) {
+        container.innerHTML = '<p class="pf-desc">暂无依赖关系</p>';
+        return;
+    }
+    container.innerHTML = '<div class="pf-desc" style="margin-bottom:4px;">已添加依赖关系（选子项目前必须先选父项目）：</div>' +
+        _dependencies.map((dep, di) => {
+            const parentNames = dep.parents.map(idx => names[idx] || `项目${idx+1}`).join(' 或 ');
+            const childName = names[dep.child] || `项目${dep.child+1}`;
+            return `<span class="depend-tag">${childName} → ${parentNames}<button class="tag-remove" onclick="removeDependency(${di})" title="删除">&times;</button></span>`;
+        }).join('');
+}
+
+// 供示例函数调用：从文本设置约束并同步UI
+function setConstraints(mutexText, dependText) {
+    _mutexGroups = [];
+    _dependencies = [];
+
+    if (mutexText) {
+        mutexText.split(';').forEach(g => {
+            const ids = g.split(/[,，]/).map(s => parseInt(s.trim()) - 1).filter(x => !isNaN(x) && x >= 0);
+            if (ids.length > 1) _mutexGroups.push(ids);
+        });
+    }
+
+    if (dependText) {
+        dependText.split(';').forEach(d => {
+            const match = d.match(/(\d+)\s*[→\->]\s*([\d|]+)/);
+            if (match) {
+                const child = parseInt(match[1]) - 1;
+                const parents = match[2].split('|').map(s => parseInt(s.trim()) - 1).filter(x => !isNaN(x) && x >= 0);
+                _dependencies.push({ child, parents });
+            }
+        });
+    }
+
+    renderMutexGroups();
+    renderDependencies();
+}
+
+function parseCashflowString(str) {
+    return str.split(/[,，]/).map(s => parseFloat(s.trim()) || 0).filter(v => !isNaN(v));
+}
+
+function calculatePortfolio() {
+    const startTime = performance.now();
+    const count = parseInt(document.getElementById('pf-count').value) || 6;
+    const budget = parseFloat(document.getElementById('pf-budget').value) || 0;
+    const rate = (parseFloat(document.getElementById('pf-rate').value) || 0) / 100;
+    const objective = document.getElementById('pf-objective').value;
+
+    // 读取权重（综合目标模式）
+    let weights = null;
+    if (objective === 'composite') {
+        weights = {
+            npv: parseFloat(document.getElementById('pf-w-npv')?.value) || 0.4,
+            carbon: parseFloat(document.getElementById('pf-w-carbon')?.value) || 0.3,
+            jobs: parseFloat(document.getElementById('pf-w-jobs')?.value) || 0.2,
+            strategy: parseFloat(document.getElementById('pf-w-strategy')?.value) || 0.1
+        };
+        // 读取自定义数值参数的权重
+        document.querySelectorAll('.pf-weight-custom').forEach(input => {
+            const fieldName = input.dataset.fieldName;
+            if (fieldName) {
+                weights[fieldName] = parseFloat(input.value) || 0;
+            }
+        });
+    }
+
+    // 读取项目数据
+    projectData = [];
+    const numCustomFields = portfolioConfig.customFields.filter(f => f.type === 'number');
+    for (let i = 0; i < count; i++) {
+        const name = document.getElementById(`pf-name-${i}`)?.value || `项目${String.fromCharCode(65+i)}`;
+        const invest = parseFloat(document.getElementById(`pf-inv-${i}`)?.value) || 0;
+        const cfRow = document.getElementById(`pf-cf-row-${i}`);
+        let cfArray = [];
+        if (cfRow) {
+            cfArray = Array.from(cfRow.querySelectorAll('.cf-input')).map(input => parseFloat(input.value) || 0);
+        } else {
+            cfArray = [0];
+        }
+        const life = cfArray.length;
+        const carbon = parseFloat(document.getElementById(`pf-carbon-${i}`)?.value) || 0;
+        const jobs = parseFloat(document.getElementById(`pf-jobs-${i}`)?.value) || 0;
+        const strategy = parseFloat(document.getElementById(`pf-strategy-${i}`)?.value) || 0;
+
+        // 读取自定义数值参数值
+        const customValues = {};
+        portfolioConfig.customFields.forEach((f, fi) => {
+            if (f.type === 'number') {
+                const val = parseFloat(document.getElementById(`pf-custom-${i}-${fi}`)?.value) || 0;
+                customValues[f.name] = val;
+            }
+        });
+
+        // 计算NPV（逐年现金流）
+        let npv = -invest;
+        for (let t = 0; t < cfArray.length; t++) {
+            npv += cfArray[t] / Math.pow(1 + rate, t + 1);
+        }
+
+        // IRR
+        const irr = calculateProjectIRRDetailed(invest, cfArray);
+        const npvr = invest > 0 ? (npv / invest) * 100 : 0;
+
+        projectData.push({ id: i, name, invest, cfArray, life, npv, irr, npvr, carbon, jobs, strategy, customValues });
+    }
+
+    // 使用点击式输入的约束（全局状态 _mutexGroups / _dependencies）
+    const mutexGroups = _mutexGroups;
+    const dependencies = _dependencies;
+
+    // ===== 算法1: 穷举法（全局最优） =====
+    const exhaustiveResult = solveExhaustive(projectData, budget, mutexGroups, dependencies, objective, weights);
+    const allFeasible = exhaustiveResult.allFeasible || [];
+
+    // ===== 算法2: 贪心法 - 按NPVR/综合得分排序 =====
+    const greedySortBy = (objective === 'composite') ? 'composite' : 'npvr';
+    const greedyNPVRResult = solveGreedy(projectData, budget, mutexGroups, dependencies, greedySortBy, weights);
+
+    // ===== 算法3: 贪心法 - 按NPV排序 =====
+    const greedyNPVResult = solveGreedy(projectData, budget, mutexGroups, dependencies, 'npv', weights);
+
+    // 统一计算各算法结果在当前优化目标下的指标值
+    if (exhaustiveResult.combo) {
+        exhaustiveResult.combo.objectiveValue = evaluateComboValue(exhaustiveResult.combo, objective, weights, allFeasible);
+    }
+    if (greedyNPVRResult.combo) {
+        greedyNPVRResult.combo.objectiveValue = evaluateComboValue(greedyNPVRResult.combo, objective, weights, allFeasible);
+    }
+    if (greedyNPVResult.combo) {
+        greedyNPVResult.combo.objectiveValue = evaluateComboValue(greedyNPVResult.combo, objective, weights, allFeasible);
+    }
+
+    const endTime = performance.now();
+
+    // 显示依赖关系可视化
+    renderDependencyViz(projectData, mutexGroups, dependencies);
+
+    // 显示算法对比
+    renderAlgorithmComparison(exhaustiveResult, greedyNPVRResult, greedyNPVResult, objective, endTime - startTime);
+
+    // 显示最优组合
+    renderPortfolioResult(exhaustiveResult, budget, objective, weights);
+
+    // 保存基准结果用于敏感性分析对比
+    window._baselineResult = {
+        budget: budget,
+        rate: rate,
+        objective: objective,
+        weights: weights,
+        combo: exhaustiveResult.combo ? { ...exhaustiveResult.combo } : null,
+        score: exhaustiveResult.combo ? evaluateComboValue(exhaustiveResult.combo, objective, weights, allFeasible) : 0,
+        isComposite: objective === 'composite'
+    };
+
+    // 显示排名前五的投资组合
+    document.getElementById('pf-top5-card').style.display = 'block';
+    renderTop5Portfolios(allFeasible, objective, weights, projectData);
+
+    // 显示敏感性分析卡片并初始化
+    document.getElementById('pf-sensitivity-card').style.display = 'block';
+    document.getElementById('sens-budget-slider').value = 100;
+    document.getElementById('sens-rate-slider').value = 100;
+    document.getElementById('sens-budget-input').value = budget.toFixed(0);
+    document.getElementById('sens-rate-input').value = (rate * 100).toFixed(1);
+    document.getElementById('sens-budget-val').textContent = '100%';
+    document.getElementById('sens-rate-val').textContent = '基准';
+    updatePortfolioSensitivity();
+
+    // 渲染所有LaTeX公式
+    renderMath(document.body);
+}
+
+// ============ 辅助：最大值归一化（对应论文理论：f_i / f_imax） ============
+// 多目标综合评价理论（线性加权法）：
+//   maxZ = w1*(f1/f1max) + w2*(f2/f2max) + ... + wk*(fk/fkmax)
+// 其中 f_kmax 为所有可行方案中指标 k 的最优最大值，用于消除量纲差异
+// 相比 min-max 归一化，此方法保留了各指标绝对量级的信息，
+// 使综合得分随参数变化时起伏更明显，敏感性曲线更有区分度
+function maxNormScore(combo, weights, allFeasible) {
+    if (!allFeasible || allFeasible.length === 0) return 0;
+    // f / f_max：直接除以可行集中的最大值（量纲消除）
+    const norm = (v, fmax) => (fmax <= 0) ? 0 : Math.max(0, v / fmax);
+
+    const vals = (key) => allFeasible.map(f => f[key] || 0);
+
+    const maxNPV = Math.max(...vals('totalNPV'));
+    const maxC   = Math.max(...vals('totalCarbon'));
+    const maxJ   = Math.max(...vals('totalJobs'));
+    const maxS   = Math.max(...vals('totalStrategy'));
+
+    let score = (weights.npv     || 0) * norm(combo.totalNPV,      maxNPV)
+              + (weights.carbon  || 0) * norm(combo.totalCarbon,    maxC)
+              + (weights.jobs    || 0) * norm(combo.totalJobs,      maxJ)
+              + (weights.strategy|| 0) * norm(combo.totalStrategy,  maxS);
+
+    const customKeys = Object.keys(weights).filter(k => !['npv','carbon','jobs','strategy'].includes(k));
+    customKeys.forEach(k => {
+        const cv = allFeasible.map(f => f['custom_' + k] || 0);
+        const maxV = Math.max(...cv);
+        score += (weights[k] || 0) * norm(combo['custom_' + k] || 0, maxV);
+    });
+    return score;
+}
+// 向后兼容别名
+const minMaxNormScore = maxNormScore;
+
+// 根据当前优化目标计算组合的目标值
+function evaluateComboValue(combo, objective, weights, allFeasible) {
+    if (!combo) return 0;
+    if (objective === 'composite' && weights && allFeasible && allFeasible.length > 0) {
+        return minMaxNormScore(combo, weights, allFeasible);
+    } else if (objective === 'npvr') {
+        return combo.totalNPVR;
+    } else {
+        return combo.totalNPV;
+    }
+}
+
+function solveExhaustive(projects, budget, mutexGroups, dependencies, objective, weights) {
+    const count = projects.length;
+    const isComposite = objective === 'composite';
+    let allFeasible = [];
+    const totalCombo = 1 << count;
+    const numCustomFields = isComposite ? Object.keys(weights || {}).filter(k => !['npv','carbon','jobs','strategy'].includes(k)) : [];
+
+    // 第一阶段：收集所有可行组合
+    for (let mask = 0; mask < totalCombo; mask++) {
+        const selected = [];
+        let totalInvest = 0;
+        let totalNPV = 0;
+        let totalNPVR = 0;
+        let totalCarbon = 0;
+        let totalJobs = 0;
+        let totalStrategy = 0;
+        let totalCustom = {};
+        numCustomFields.forEach(k => totalCustom[k] = 0);
+
+        for (let i = 0; i < count; i++) {
+            if (mask & (1 << i)) {
+                selected.push(i);
+                totalInvest += projects[i].invest;
+                totalNPV += projects[i].npv;
+                totalNPVR += projects[i].npvr;
+                totalCarbon += projects[i].carbon;
+                totalJobs += projects[i].jobs;
+                totalStrategy += projects[i].strategy;
+                numCustomFields.forEach(k => {
+                    totalCustom[k] += (projects[i].customValues && projects[i].customValues[k]) || 0;
+                });
+            }
+        }
+
+        // 预算约束
+        if (totalInvest > budget) continue;
+
+        // 互斥约束
+        let mutexOK = true;
+        for (const group of mutexGroups) {
+            const inGroup = selected.filter(id => group.includes(id));
+            if (inGroup.length > 1) { mutexOK = false; break; }
+        }
+        if (!mutexOK) continue;
+
+        // 依赖约束（支持OR：至少选一个父项目）
+        let dependOK = true;
+        for (const dep of dependencies) {
+            if (selected.includes(dep.child)) {
+                const hasParent = dep.parents.some(p => selected.includes(p));
+                if (!hasParent) { dependOK = false; break; }
+            }
+        }
+        if (!dependOK) continue;
+
+        const feasibleItem = { selected, totalInvest, totalNPV, totalNPVR, totalCarbon, totalJobs, totalStrategy };
+        numCustomFields.forEach(k => feasibleItem['custom_' + k] = totalCustom[k]);
+        allFeasible.push(feasibleItem);
+    }
+
+    if (allFeasible.length === 0) {
+        return { method: '穷举法', combo: null, allFeasible: [], objective };
+    }
+
+    // 第二阶段：计算目标值
+    if (isComposite && weights) {
+        // 最大值归一化（多目标综合评价理论）：maxZ = Σ wk * (fk / fkmax)
+        // fkmax 为可行集中该指标的最大值，用于消除量纲差异
+        const norm = (v, fmax) => (fmax <= 0) ? 0 : Math.max(0, v / fmax);
+        const vals = (key) => allFeasible.map(f => f[key] || 0);
+        const maxNPV = Math.max(...vals('totalNPV'));
+        const maxC   = Math.max(...vals('totalCarbon'));
+        const maxJ   = Math.max(...vals('totalJobs'));
+        const maxS   = Math.max(...vals('totalStrategy'));
+        const customMaxes = {};
+        numCustomFields.forEach(k => {
+            const cv = allFeasible.map(f => f['custom_' + k] || 0);
+            customMaxes[k] = Math.max(...cv);
+        });
+        allFeasible.forEach(f => {
+            let score = (weights.npv     || 0) * norm(f.totalNPV,      maxNPV)
+                      + (weights.carbon  || 0) * norm(f.totalCarbon,    maxC)
+                      + (weights.jobs    || 0) * norm(f.totalJobs,      maxJ)
+                      + (weights.strategy|| 0) * norm(f.totalStrategy,  maxS);
+            numCustomFields.forEach(k => {
+                score += (weights[k] || 0) * norm(f['custom_' + k] || 0, customMaxes[k]);
+            });
+            f.compositeScore = score;
+            f.value = score;
+        });
+    } else {
+        allFeasible.forEach(f => {
+            f.value = objective === 'npvr' ? f.totalNPVR : f.totalNPV;
+        });
+    }
+
+    allFeasible.sort((a, b) => b.value - a.value);
+    const bestCombo = allFeasible[0];
+    return { method: '穷举法', combo: bestCombo, allFeasible: allFeasible.slice(0, 20), objective, weights };
+}
+
+function solveGreedy(projects, budget, mutexGroups, dependencies, sortBy, weights) {
+    // 复制项目列表
+    let sorted = projects.map((p, idx) => ({ ...p, originalId: idx }));
+    const numCustomFields = (sortBy === 'composite' && weights)
+        ? Object.keys(weights).filter(k => !['npv','carbon','jobs','strategy'].includes(k))
+        : [];
+
+    // 综合目标模式下，对单项目做最大值归一化（f/f_max）再排序
+    // （贪心基于单项目评分，参照系为所有备选项目的 max）
+    if (sortBy === 'composite' && weights) {
+        const norm = (v, fmax) => (fmax <= 0) ? 0 : Math.max(0, v / fmax);
+        const pvals = (key) => sorted.map(p => p[key]);
+        const maxNPV = Math.max(...pvals('npv'));
+        const maxC   = Math.max(...pvals('carbon'));
+        const maxJ   = Math.max(...pvals('jobs'));
+        const maxS   = Math.max(...pvals('strategy'));
+        const customPMaxes = {};
+        numCustomFields.forEach(k => {
+            const cv = sorted.map(p => (p.customValues && p.customValues[k]) || 0);
+            customPMaxes[k] = Math.max(...cv);
+        });
+        sorted.forEach(p => {
+            let score = (weights.npv     || 0) * norm(p.npv,      maxNPV)
+                      + (weights.carbon  || 0) * norm(p.carbon,    maxC)
+                      + (weights.jobs    || 0) * norm(p.jobs,      maxJ)
+                      + (weights.strategy|| 0) * norm(p.strategy,  maxS);
+            numCustomFields.forEach(k => {
+                const val = (p.customValues && p.customValues[k]) || 0;
+                score += (weights[k] || 0) * norm(val, customPMaxes[k]);
+            });
+            p.compositeScore = score;
+        });
+        sorted.sort((a, b) => b.compositeScore - a.compositeScore);
+    } else {
+        sorted.sort((a, b) => b[sortBy] - a[sortBy]);
+    }
+
+    const selected = [];
+    let totalInvest = 0;
+    let totalNPV = 0;
+    let totalNPVR = 0;
+    let totalCarbon = 0;
+    let totalJobs = 0;
+    let totalStrategy = 0;
+    let totalCustom = {};
+    numCustomFields.forEach(k => totalCustom[k] = 0);
+
+    for (const proj of sorted) {
+        // 检查预算
+        if (totalInvest + proj.invest > budget) continue;
+
+        // 检查互斥（使用统一输入的mutexGroups）
+        let hasMutexConflict = false;
+        for (const group of mutexGroups) {
+            if (group.includes(proj.originalId)) {
+                const inGroupSelected = selected.filter(sid => group.includes(sid));
+                if (inGroupSelected.length > 0) { hasMutexConflict = true; break; }
+            }
+        }
+        if (hasMutexConflict) continue;
+
+        // 检查依赖（支持OR：至少选一个父项目）
+        const projDeps = dependencies.filter(d => d.child === proj.originalId);
+        if (projDeps.length > 0) {
+            const hasParent = projDeps.some(dep => dep.parents.some(p => selected.includes(p)));
+            if (!hasParent) continue;
+        }
+
+        selected.push(proj.originalId);
+        totalInvest += proj.invest;
+        totalNPV += proj.npv;
+        totalNPVR += proj.npvr;
+        totalCarbon += proj.carbon;
+        totalJobs += proj.jobs;
+        totalStrategy += proj.strategy;
+        numCustomFields.forEach(k => {
+            totalCustom[k] += (proj.customValues && proj.customValues[k]) || 0;
+        });
+    }
+
+    const combo = { selected, totalInvest, totalNPV, totalNPVR, totalCarbon, totalJobs, totalStrategy };
+    numCustomFields.forEach(k => combo['custom_' + k] = totalCustom[k]);
+    const methodName = sortBy === 'composite' ? '贪心法(综合得分)' : (sortBy === 'npvr' ? '贪心法(NPVR)' : '贪心法(NPV)');
+    return { method: methodName, combo: combo };
+}
+
+function calculateProjectIRRDetailed(invest, cfArray) {
+    // 用二分法找NPV=0的折现率
+    let low = -0.9, high = 5;
+    for (let iter = 0; iter < 60; iter++) {
+        let mid = (low + high) / 2;
+        let npv = -invest;
+        for (let t = 0; t < cfArray.length; t++) npv += cfArray[t] / Math.pow(1 + mid, t + 1);
+        if (npv > 0) low = mid; else high = mid;
+        if (high - low < 0.00001) break;
+    }
+    return (low + high) / 2;
+}
+
+function renderDependencyViz(projects, mutexGroups, dependencies) {
+    const container = document.getElementById('pf-dep-viz');
+    document.getElementById('pf-dep-viz-card').style.display = 'block';
+
+    const nodeW = 150, nodeH = 64;
+    const hGap = 50, vGap = 100;
+    const padX = 40, padY = 40;
+
+    const n = projects.length;
+    if (n === 0) { container.innerHTML = ''; return; }
+
+    // ---- 1. 计算每个节点的层级 ----
+    const level = new Array(n).fill(-1);
+    // 依赖映射: parent -> [children]
+    const childrenMap = new Array(n).fill(null).map(() => []);
+    // 依赖映射: child -> [parents]
+    const parentsMap = new Array(n).fill(null).map(() => []);
+    dependencies.forEach(dep => {
+        if (dep.child >= 0 && dep.child < n) {
+            dep.parents.forEach(p => {
+                if (p >= 0 && p < n) {
+                    childrenMap[p].push(dep.child);
+                    parentsMap[dep.child].push(p);
+                }
+            });
+        }
+    });
+
+    // 拓扑排序计算层级
+    function computeLevels() {
+        const inDeg = parentsMap.map(p => p.length);
+        const q = [];
+        for (let i = 0; i < n; i++) {
+            if (inDeg[i] === 0) { level[i] = 0; q.push(i); }
+        }
+        let head = 0;
+        while (head < q.length) {
+            const u = q[head++];
+            childrenMap[u].forEach(v => {
+                level[v] = Math.max(level[v], level[u] + 1);
+                inDeg[v]--;
+                if (inDeg[v] === 0) q.push(v);
+            });
+        }
+        // 处理环的情况（理论上不应有）
+        for (let i = 0; i < n; i++) {
+            if (level[i] === -1) level[i] = 0;
+        }
+    }
+    computeLevels();
+
+    const maxLevel = Math.max(...level);
+
+    // ---- 2. 按层级分组 ----
+    const levelNodes = [];
+    for (let l = 0; l <= maxLevel; l++) {
+        levelNodes.push([]);
+    }
+    for (let i = 0; i < n; i++) {
+        levelNodes[level[i]].push(i);
+    }
+
+    // ---- 3. 计算节点坐标 (x, y) ----
+    // 每层节点居中排列
+    const pos = new Array(n).fill(null);
+    levelNodes.forEach((nodes, l) => {
+        const count = nodes.length;
+        const totalW = count * nodeW + (count - 1) * hGap;
+        let startX = padX;
+        // 尝试与父节点居中对齐
+        if (count === 1 && parentsMap[nodes[0]].length > 0) {
+            const parents = parentsMap[nodes[0]];
+            const parentXs = parents.map(p => pos[p].x);
+            const avgParentX = parentXs.reduce((a, b) => a + b, 0) / parentXs.length;
+            startX = avgParentX - nodeW / 2;
+        }
+        // 确保不小于padX
+        startX = Math.max(padX, startX);
+        // 如果多个节点，均匀分布
+        if (count > 1) {
+            const layerWidth = Math.max(totalW, 400); // 最小宽度
+            startX = padX;
+            const step = count > 1 ? (layerWidth - nodeW) / (count - 1) : 0;
+            nodes.forEach((id, idx) => {
+                pos[id] = { x: startX + idx * step, y: padY + l * vGap };
+            });
+        } else {
+            nodes.forEach((id, idx) => {
+                pos[id] = { x: startX + idx * (nodeW + hGap), y: padY + l * vGap };
+            });
+        }
+    });
+
+    // 调整：让同一父节点的子节点围绕父节点对称分布
+    // 简单处理：遍历所有有多个子节点的父节点，调整子节点位置
+    for (let p = 0; p < n; p++) {
+        const childs = childrenMap[p];
+        if (childs.length > 1) {
+            const parentX = pos[p].x + nodeW / 2;
+            const childLevel = level[childs[0]];
+            const totalChildW = childs.length * nodeW + (childs.length - 1) * hGap;
+            const childStartX = parentX - totalChildW / 2;
+            childs.forEach((cid, idx) => {
+                pos[cid].x = Math.max(padX, childStartX + idx * (nodeW + hGap));
+            });
+        }
+    }
+
+    // 再次调整确保不重叠（简单碰撞检测）
+    for (let l = 0; l <= maxLevel; l++) {
+        const nodes = levelNodes[l].sort((a, b) => pos[a].x - pos[b].x);
+        for (let i = 1; i < nodes.length; i++) {
+            const prev = nodes[i - 1], cur = nodes[i];
+            const minDist = nodeW + hGap;
+            if (pos[cur].x - pos[prev].x < minDist) {
+                pos[cur].x = pos[prev].x + minDist;
+            }
+        }
+    }
+
+    // ---- 4. 计算SVG尺寸 ----
+    const maxX = Math.max(...pos.map(p => p.x + nodeW));
+    const maxY = padY + maxLevel * vGap + nodeH + padY;
+    const svgW = maxX + padX;
+    const svgH = maxY + 40; // 额外空间给图例
+
+    // ---- 5. 互斥组信息 ----
+    const nodeMutexGroups = new Array(n).fill(null).map(() => []);
+    mutexGroups.forEach((group, gi) => {
+        group.forEach(id => {
+            if (id >= 0 && id < n) nodeMutexGroups[id].push(gi + 1);
+        });
+    });
+
+    // ---- 6. 构建SVG ----
+    let svg = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">`;
+    svg += `<defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#93c5fd" />
+        </marker>
+        <filter id="nodeShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(15,23,42,0.1)"/>
+        </filter>
+    </defs>`;
+
+    // 互斥组背景框（同层级且相邻的节点）
+    mutexGroups.forEach((group, gi) => {
+        const byLevel = {};
+        group.forEach(id => {
+            if (id < 0 || id >= n) return;
+            const l = level[id];
+            if (!byLevel[l]) byLevel[l] = [];
+            byLevel[l].push(id);
+        });
+        Object.values(byLevel).forEach(ids => {
+            if (ids.length >= 2) {
+                const xs = ids.map(id => pos[id].x);
+                const ys = ids.map(id => pos[id].y);
+                const minX = Math.min(...xs) - 12;
+                const maxX = Math.max(...xs) + nodeW + 12;
+                const minY = Math.min(...ys) - 12;
+                const maxY = Math.max(...ys) + nodeH + 12;
+                svg += `<rect class="mutex-rect" x="${minX}" y="${minY}" width="${maxX - minX}" height="${maxY - minY}" rx="14" />`;
+            }
+        });
+    });
+
+    // 依赖连线
+    dependencies.forEach(dep => {
+        const child = dep.child;
+        if (child < 0 || child >= n) return;
+        dep.parents.forEach(p => {
+            if (p < 0 || p >= n) return;
+            const sx = pos[p].x + nodeW / 2;
+            const sy = pos[p].y + nodeH;
+            const ex = pos[child].x + nodeW / 2;
+            const ey = pos[child].y;
+            const cy = (sy + ey) / 2;
+            svg += `<path class="tree-link" d="M${sx},${sy} C${sx},${cy} ${ex},${cy} ${ex},${ey}" />`;
+        });
+    });
+
+    // 节点
+    for (let i = 0; i < n; i++) {
+        const x = pos[i].x, y = pos[i].y;
+        const p = projects[i];
+        // 根据NPV着色
+        const npvColor = p.npv >= 0 ? '#ecfdf5' : '#fef2f2';
+        const npvBorder = p.npv >= 0 ? '#a7f3d0' : '#fca5a5';
+        const npvText = p.npv >= 0 ? '#065f46' : '#991b1b';
+
+        svg += `<g class="tree-node">
+            <rect x="${x}" y="${y}" width="${nodeW}" height="${nodeH}" rx="10"
+                fill="white" stroke="${npvBorder}" stroke-width="1.5"
+                filter="url(#nodeShadow)" />
+            <rect x="${x}" y="${y}" width="${nodeW}" height="18" rx="10"
+                fill="${npvColor}" />
+            <rect x="${x}" y="${y + 10}" width="${nodeW}" height="8" fill="${npvColor}" />
+            <text x="${x + nodeW / 2}" y="${y + 14}" text-anchor="middle"
+                font-size="12" font-weight="700" fill="${npvText}">${escapeXml(p.name)}</text>
+            <text x="${x + nodeW / 2}" y="${y + 36}" text-anchor="middle"
+                font-size="10" fill="#475569">投资 ${p.invest.toFixed(0)}万</text>
+            <text x="${x + nodeW / 2}" y="${y + 52}" text-anchor="middle"
+                font-size="10" fill="#64748b">NPV ${p.npv.toFixed(1)} | IRR ${(p.irr * 100).toFixed(1)}%</text>
+        </g>`;
+
+        // 互斥组角标
+        if (nodeMutexGroups[i].length > 0) {
+            const badgeX = x + nodeW - 14;
+            const badgeY = y - 6;
+            const badgeText = nodeMutexGroups[i].length > 1
+                ? `互${nodeMutexGroups[i].join(',')}`
+                : `互${nodeMutexGroups[i][0]}`;
+            const bw = nodeMutexGroups[i].length > 1 ? 34 : 22;
+            svg += `<g>
+                <rect x="${badgeX}" y="${badgeY}" width="${bw}" height="16" rx="8"
+                    fill="#ef4444" stroke="white" stroke-width="1.5"/>
+                <text x="${badgeX + bw / 2}" y="${badgeY + 12}" text-anchor="middle"
+                    font-size="9" font-weight="700" fill="white">${badgeText}</text>
+            </g>`;
+        }
+    }
+
+    svg += `</svg>`;
+
+    // 图例
+    const hasMutex = mutexGroups.length > 0;
+    const hasDepend = dependencies.length > 0;
+    let legend = '<div class="tree-legend">';
+    legend += '<div class="tree-legend-item"><div class="legend-dot" style="background:#ecfdf5; border-color:#a7f3d0;"></div><span>NPV≥0</span></div>';
+    legend += '<div class="tree-legend-item"><div class="legend-dot" style="background:#fef2f2; border-color:#fca5a5;"></div><span>NPV&lt;0</span></div>';
+    if (hasDepend) legend += '<div class="tree-legend-item"><div class="legend-line depend"></div><span>依赖关系（父→子）</span></div>';
+    if (hasMutex) legend += '<div class="tree-legend-item"><div class="legend-line mutex"></div><span>互斥组</span></div>';
+    legend += '</div>';
+
+    container.innerHTML = svg + legend;
+}
+
+function escapeXml(text) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderAlgorithmComparison(exhaustive, greedyNPVR, greedyNPV, objective, calcTime) {
+    document.getElementById('pf-compare-card').style.display = 'block';
+    const isComposite = objective === 'composite';
+
+    const ex = exhaustive.combo || { selected: [], totalInvest: 0, totalNPV: 0, totalNPVR: 0, totalCarbon: 0, totalJobs: 0, totalStrategy: 0, objectiveValue: 0 };
+    const gN = greedyNPVR.combo || { selected: [], totalInvest: 0, totalNPV: 0, totalNPVR: 0, totalCarbon: 0, totalJobs: 0, totalStrategy: 0, objectiveValue: 0 };
+    const gP = greedyNPV.combo || { selected: [], totalInvest: 0, totalNPV: 0, totalNPVR: 0, totalCarbon: 0, totalJobs: 0, totalStrategy: 0, objectiveValue: 0 };
+
+    const exNames = ex.selected.map(i => projectData[i]?.name || `P${i+1}`);
+    const gNNames = gN.selected.map(i => projectData[i]?.name || `P${i+1}`);
+    const gPNames = gP.selected.map(i => projectData[i]?.name || `P${i+1}`);
+
+    // 统一使用当前优化目标的指标值进行比较
+    const exVal = ex.objectiveValue || 0;
+    const gNVal = gN.objectiveValue || 0;
+    const gPVal = gP.objectiveValue || 0;
+    let objLabel, objUnit;
+    if (isComposite) {
+        objLabel = '加权得分';
+        objUnit = '';
+    } else if (objective === 'npvr') {
+        objLabel = '总NPVR';
+        objUnit = '%';
+    } else {
+        objLabel = '总NPV';
+        objUnit = '万';
+    }
+
+    const isExhaustiveBest = exVal >= gNVal && exVal >= gPVal;
+    const isGreedyNPVRBest = gNVal >= exVal && gNVal >= gPVal;
+    const isGreedyNPVBest = gPVal >= exVal && gPVal >= gNVal;
+
+    const budget = parseFloat(document.getElementById('pf-budget').value) || 600;
+
+    // 综合效益模式：构建公式显示
+    let formulaHtml = '';
+    if (isComposite) {
+        const wNpv      = document.getElementById('pf-w-npv')?.value      || '0.4';
+        const wCarbon   = document.getElementById('pf-w-carbon')?.value   || '0.3';
+        const wJobs     = document.getElementById('pf-w-jobs')?.value     || '0.2';
+        const wStrategy = document.getElementById('pf-w-strategy')?.value || '0.1';
+        const numCustomFields = portfolioConfig.customFields.filter(f => f.type === 'number');
+        // 按论文公式：wk * (fk / fk_max)，使用简洁下标避免渲染错误
+        const baseDims = [
+            {w: wNpv,      sub: 1, name: 'NPV'},
+            {w: wCarbon,   sub: 2, name: '碳减排'},
+            {w: wJobs,     sub: 3, name: '就业'},
+            {w: wStrategy, sub: 4, name: '战略'}
+        ];
+        numCustomFields.forEach((f, i) => {
+            const wEl = document.querySelector(`.pf-weight-custom[data-field-name="${f.name}"]`);
+            baseDims.push({w: wEl?.value || '0', sub: 5 + i, name: f.name});
+        });
+        const termStr = baseDims
+            .map(d => `${d.w}\\cdot\\dfrac{f_{${d.sub}}}{f_{${d.sub}\\text{max}}}`)
+            .join(' + ');
+        formulaHtml = `<div id="pf-algo-formula" style="grid-column:1/-1;background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:1px solid #86efac;border-radius:12px;padding:16px 20px;margin-bottom:10px;">
+            <div style="font-size:13.5px;font-weight:700;color:#166534;margin-bottom:6px;">📐 多目标综合评价理论 — 当前综合目标函数</div>
+            <div style="text-align:center;padding:4px 0 10px;">$$ \\max Z = ${termStr} $$</div>
+            <div style="font-size:12px;color:#065f46;line-height:2;">
+                &#8226; \\(w_k\\)：各维度权重，满足 \\(\\displaystyle\\sum_{i=1}^{k}w_i=1\\) &emsp;
+                &#8226; \\(f_k\\)：组合该指标实际值 &emsp;
+                &#8226; \\(f_{k\\text{max}}\\)：全部可行方案中该指标最大值，消除量纲差异
+            </div>
+        </div>`;
+    }
+
+    document.getElementById('pf-algo-compare').innerHTML = `${formulaHtml}` + `
+        <div class="algo-card exhaustive">
+            <div class="algo-card-header">🔍 穷举法 <span class="algo-badge ${isExhaustiveBest ? 'badge-optimal' : 'badge-feasible'}">${isExhaustiveBest ? '全局最优' : '可行解'}</span></div>
+            <div class="metric">${exVal.toFixed(4)}</div>
+            <div class="metric-label">${objLabel}${objUnit}</div>
+            <div class="algo-card-detail">
+                选中: ${exNames.length > 0 ? exNames.join('+') : '无'}<br>
+                投资: ${ex.totalInvest.toFixed(0)}万 / ${budget}万<br>
+                预算利用率: ${(ex.totalInvest/budget*100).toFixed(1)}%
+            </div>
+        </div>
+        <div class="algo-card greedy-npvr">
+            <div class="algo-card-header">📊 ${greedyNPVR.method}<span class="algo-badge ${isGreedyNPVRBest ? 'badge-optimal' : 'badge-suboptimal'}">${isGreedyNPVRBest ? '最优' : '次优'}</span></div>
+            <div class="metric">${gNVal.toFixed(4)}</div>
+            <div class="metric-label">${objLabel}${objUnit}</div>
+            <div class="algo-card-detail">
+                选中: ${gNNames.length > 0 ? gNNames.join('+') : '无'}<br>
+                投资: ${gN.totalInvest.toFixed(0)}万 / ${budget}万<br>
+                与最优差距: ${exVal > 0 ? ((exVal - gNVal) / exVal * 100).toFixed(1) : 0}%
+            </div>
+        </div>
+        <div class="algo-card greedy-npv">
+            <div class="algo-card-header">📈 ${greedyNPV.method} <span class="algo-badge ${isGreedyNPVBest ? 'badge-optimal' : 'badge-suboptimal'}">${isGreedyNPVBest ? '最优' : '次优'}</span></div>
+            <div class="metric">${gPVal.toFixed(4)}</div>
+            <div class="metric-label">${objLabel}${objUnit}</div>
+            <div class="algo-card-detail">
+                选中: ${gPNames.length > 0 ? gPNames.join('+') : '无'}<br>
+                投资: ${gP.totalInvest.toFixed(0)}万 / ${budget}万<br>
+                与最优差距: ${exVal > 0 ? ((exVal - gPVal) / exVal * 100).toFixed(1) : 0}%
+            </div>
+        </div>
+    `;
+
+    // 对比表格
+    const thead = document.querySelector('#pf-compare-table thead');
+    const tbody = document.querySelector('#pf-compare-table tbody');
+
+    // 获取自定义参数名列表
+    const numCustomFields = portfolioConfig.customFields.filter(f => f.type === 'number');
+
+    // 生成自定义参数对比行
+    let customRows = '';
+    numCustomFields.forEach(f => {
+        const key = 'custom_' + f.name;
+        customRows += `<tr><td><strong>总${f.name}${f.unit ? '(' + f.unit + ')' : ''}</strong></td><td>${((ex[key] || 0)).toFixed(2)}</td><td>${((gN[key] || 0)).toFixed(2)}</td><td>${((gP[key] || 0)).toFixed(2)}</td></tr>`;
+    });
+
+    thead.innerHTML = `<tr><th>对比维度</th><th class="${isExhaustiveBest ? 'best' : ''}">穷举法</th><th class="${isGreedyNPVRBest ? 'best' : ''}">${greedyNPVR.method}</th><th class="${isGreedyNPVBest ? 'best' : ''}">${greedyNPV.method}</th></tr>`;
+    tbody.innerHTML = `
+        <tr><td><strong>选中项目</strong></td><td>${exNames.join('+') || '-'}</td><td>${gNNames.join('+') || '-'}</td><td>${gPNames.join('+') || '-'}</td></tr>
+        <tr><td><strong>项目数量</strong></td><td>${ex.selected.length}个</td><td>${gN.selected.length}个</td><td>${gP.selected.length}个</td></tr>
+        <tr><td><strong>总投资(万)</strong></td><td>${ex.totalInvest.toFixed(0)}</td><td>${gN.totalInvest.toFixed(0)}</td><td>${gP.totalInvest.toFixed(0)}</td></tr>
+        <tr><td><strong>总NPV(万)</strong></td><td>${ex.totalNPV.toFixed(2)}</td><td>${gN.totalNPV.toFixed(2)}</td><td>${gP.totalNPV.toFixed(2)}</td></tr>
+        <tr><td><strong>总NPVR(%)</strong></td><td>${ex.totalNPVR.toFixed(2)}</td><td>${gN.totalNPVR.toFixed(2)}</td><td>${gP.totalNPVR.toFixed(2)}</td></tr>
+        ${isComposite ? `
+        <tr><td><strong>总碳减排(吨/年)</strong></td><td>${ex.totalCarbon.toFixed(0)}</td><td>${gN.totalCarbon.toFixed(0)}</td><td>${gP.totalCarbon.toFixed(0)}</td></tr>
+        <tr><td><strong>总就业(人)</strong></td><td>${ex.totalJobs.toFixed(0)}</td><td>${gN.totalJobs.toFixed(0)}</td><td>${gP.totalJobs.toFixed(0)}</td></tr>
+        <tr><td><strong>总战略评分</strong></td><td>${ex.totalStrategy.toFixed(0)}</td><td>${gN.totalStrategy.toFixed(0)}</td><td>${gP.totalStrategy.toFixed(0)}</td></tr>
+        ` : ''}
+        ${customRows}
+        <tr><td><strong>${objLabel}${objUnit}</strong></td><td class="${isExhaustiveBest ? 'best' : ''}">${exVal.toFixed(isComposite ? 4 : 2)}</td><td class="${isGreedyNPVRBest ? 'best' : ''}">${gNVal.toFixed(isComposite ? 4 : 2)}</td><td class="${isGreedyNPVBest ? 'best' : ''}">${gPVal.toFixed(isComposite ? 4 : 2)}</td></tr>
+        <tr><td><strong>预算剩余(万)</strong></td><td>${(budget - ex.totalInvest).toFixed(0)}</td><td>${(budget - gN.totalInvest).toFixed(0)}</td><td>${(budget - gP.totalInvest).toFixed(0)}</td></tr>
+    `;
+    // 渲染动态插入的LaTeX公式（含行内和行间）
+    if (window.renderMathInElement) {
+        const algoCompare = document.getElementById('pf-algo-compare');
+        if (algoCompare) renderMath(algoCompare);
+    }
+}
+
+function renderPortfolioResult(exhaustive, budget, objective, weights) {
+    document.getElementById('pf-result-card').style.display = 'block';
+    const combo = exhaustive.combo;
+    const isComposite = objective === 'composite';
+    if (!combo || combo.selected.length === 0) {
+        document.getElementById('pf-portfolio-result').innerHTML = `<div class="recommendation reject">❌ 无可行组合，请调整预算或约束条件</div>`;
+        return;
+    }
+
+    const selectedNames = combo.selected.map(i => projectData[i]?.name || `项目${i+1}`);
+    const budgetPct = (combo.totalInvest / budget * 100);
+    const barClass = budgetPct > 100 ? 'danger' : (budgetPct > 80 ? 'warning' : 'safe');
+
+    // 综合目标额外指标
+    let extraMetrics = '';
+    const numCustomFields = portfolioConfig.customFields.filter(f => f.type === 'number');
+    if (isComposite) {
+        extraMetrics = `
+            <div class="result-item"><div class="label">总碳减排</div><div class="value">${combo.totalCarbon.toFixed(0)}</div><div class="unit">吨/年</div></div>
+            <div class="result-item"><div class="label">总就业</div><div class="value">${combo.totalJobs.toFixed(0)}</div><div class="unit">人</div></div>
+            <div class="result-item"><div class="label">总战略评分</div><div class="value">${combo.totalStrategy.toFixed(0)}</div><div class="unit">分</div></div>
+        `;
+        numCustomFields.forEach(f => {
+            const val = combo['custom_' + f.name] || 0;
+            extraMetrics += `<div class="result-item"><div class="label">总${f.name}</div><div class="value">${val.toFixed(2)}</div><div class="unit">${f.unit || ''}</div></div>`;
+        });
+        extraMetrics += `<div class="result-item" style="border-left-color:#7c3aed;"><div class="label">加权得分</div><div class="value">${(combo.objectiveValue || 0).toFixed(2)}</div></div>`;
+    }
+
+    document.getElementById('pf-portfolio-result').innerHTML = `
+        <div class="portfolio-result">
+            <h4>🎯 推荐投资组合（穷举法全局最优）</h4>
+            <div class="portfolio-projects">
+                ${selectedNames.map(n => `<span class="portfolio-project-tag">${n}</span>`).join('')}
+            </div>
+            <div class="result-grid">
+                <div class="result-item"><div class="label">总投资额</div><div class="value">${combo.totalInvest.toFixed(2)}</div><div class="unit">万元 / 预算 ${budget}万</div></div>
+                <div class="result-item"><div class="label">总NPV</div><div class="value">${combo.totalNPV.toFixed(2)}</div><div class="unit">万元</div></div>
+                <div class="result-item"><div class="label">总NPVR</div><div class="value">${combo.totalNPVR.toFixed(2)}</div><div class="unit">%</div></div>
+                <div class="result-item"><div class="label">预算利用率</div><div class="value">${budgetPct.toFixed(1)}%</div></div>
+                <div class="result-item"><div class="label">资金剩余</div><div class="value">${(budget - combo.totalInvest).toFixed(2)}</div><div class="unit">万元</div></div>
+                <div class="result-item"><div class="label">项目数</div><div class="value">${combo.selected.length}</div><div class="unit">个</div></div>
+                ${extraMetrics}
+            </div>
+            <div class="budget-text" style="margin-top:12px;">预算使用情况：</div>
+            <div class="budget-bar-container">
+                <div class="budget-bar ${barClass}" style="width:${Math.min(100, budgetPct)}%;">${budgetPct.toFixed(1)}%</div>
+            </div>
+        </div>
+    `;
+
+    // 绘制组合比较图
+    drawPortfolioChart(exhaustive.allFeasible, isComposite, weights);
+}
+
+function drawPortfolioChart(feasible, isComposite, weights) {
+    const ctx = document.getElementById('pfChart').getContext('2d');
+    if (charts.pf) charts.pf.destroy();
+
+    const labels = feasible.slice(0, 10).map((f, i) => {
+        const shortNames = f.selected.map(j => {
+            const name = projectData[j]?.name || `P${j+1}`;
+            return name.split('-')[0].trim();
+        });
+        return shortNames.length > 0 ? shortNames.join('+') : '不选';
+    });
+
+    let datasets;
+    if (isComposite) {
+        const scoreData = feasible.slice(0, 10).map(f => f.compositeScore || 0);
+
+        // 找到权重最大的指标（排除权重为0的）
+        const weightMap = { npv: '总NPV', carbon: '总碳减排', jobs: '总就业', strategy: '总战略评分' };
+        let maxWeightKey = 'npv';
+        let maxWeightVal = 0;
+        if (weights) {
+            Object.entries(weights).forEach(([k, v]) => {
+                if (v > maxWeightVal) {
+                    maxWeightVal = v;
+                    maxWeightKey = k;
+                }
+            });
+        }
+
+        // 映射到 feasible 中的字段名
+        const fieldMap = { npv: 'totalNPV', carbon: 'totalCarbon', jobs: 'totalJobs', strategy: 'totalStrategy' };
+        const dataKey = fieldMap[maxWeightKey] || ('custom_' + maxWeightKey);
+        const labelName = weightMap[maxWeightKey] || ('总' + maxWeightKey);
+
+        const secondData = feasible.slice(0, 10).map(f => f[dataKey] || 0);
+        datasets = [
+            { label: '综合得分', data: scoreData, backgroundColor: 'rgba(124,58,237,0.7)', yAxisID: 'y' },
+            { label: labelName, data: secondData, backgroundColor: 'rgba(22,163,74,0.5)', yAxisID: 'y1' }
+        ];
+    } else {
+        const npvData = feasible.slice(0, 10).map(f => f.totalNPV);
+        const investData = feasible.slice(0, 10).map(f => f.totalInvest);
+        datasets = [
+            { label: '总NPV (万元)', data: npvData, backgroundColor: npvData.map(v => v >= 0 ? 'rgba(22,163,74,0.7)' : 'rgba(220,38,38,0.7)') },
+            { label: '总投资 (万元)', data: investData, backgroundColor: 'rgba(37,99,235,0.5)' }
+        ];
+    }
+
+    const chartTitle = isComposite ? '可行组合比较（按加权得分排序前10）' : '可行组合比较（按总NPV排序前10）';
+
+    charts.pf = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: labels, datasets: datasets },
+        options: { responsive: true, maintainAspectRatio: false,
+            plugins: { title: { display: true, text: chartTitle, font: { size: 14 } } },
+            scales: isComposite ? {
+                y: { position: 'left', title: { display: true, text: '综合得分' } },
+                y1: { position: 'right', title: { display: true, text: datasets[1].label }, grid: { drawOnChartArea: false } }
+            } : {
+                y: { title: { display: true, text: '万元' } }
+            }
+        }
+    });
+}
+
+// 当前预览的示例数据配置
+let _previewExample = null;
+
+function loadPortfolioExample() {
+    const data = [
+        { name: '项目A', inv: 200, cf: '50,50,50,50,50,50,50,50', life: 8, carbon: 120, jobs: 5, strategy: 7 },
+        { name: '项目B', inv: 300, cf: '70,70,70,70,70,70,70,70,70,70', life: 10, carbon: 200, jobs: 8, strategy: 8 },
+        { name: '项目C', inv: 150, cf: '40,40,40,40,40,40', life: 6, carbon: 80, jobs: 3, strategy: 6 },
+        { name: '项目D', inv: 100, cf: '30,30,30,30,30', life: 5, carbon: 60, jobs: 2, strategy: 5 },
+        { name: '项目E', inv: 80, cf: '20,20,20,20,20', life: 5, carbon: 40, jobs: 2, strategy: 4 },
+        { name: '项目F', inv: 120, cf: '35,35,35,35,35,35,35', life: 7, carbon: 90, jobs: 3, strategy: 6 },
+    ];
+    _previewExample = {
+        title: '一般示例 — 6个项目预算约束',
+        budget: 600, rate: 12, count: 6,
+        objective: 'composite', weights: { npv: 0.4, carbon: 0.3, jobs: 0.2, strategy: 0.1 },
+        mutex: '1,2', depend: '3→1',
+        data: data
+    };
+    renderExamplePreview();
+}
+
+// 绿色能源示例：项目报告中的5个项目
+function loadGreenEnergyExample() {
+    const data = [
+        { name: 'G1-分布式光伏电站', inv: 3000, cf: '500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500,500', life: 20, carbon: 3200, jobs: 15, strategy: 8 },
+        { name: 'G2-分散式风力发电', inv: 3500, cf: '550,550,550,550,550,550,550,550,550,550,550,550,550,550,550,550,550,550,550,550', life: 20, carbon: 4000, jobs: 10, strategy: 8 },
+        { name: 'G3-集中式储能系统', inv: 2000, cf: '350,350,350,350,350,350,350,350,350,350,350,350,350,350,350', life: 15, carbon: 1200, jobs: 5, strategy: 9 },
+        { name: 'G4-电动汽车充电桩网络', inv: 1500, cf: '300,300,300,300,300,300,300,300,300,300', life: 10, carbon: 800, jobs: 8, strategy: 6 },
+        { name: 'G5-既有建筑节能改造', inv: 800, cf: '180,180,180,180,180,180,180,180', life: 8, carbon: 600, jobs: 4, strategy: 6 },
+    ];
+    _previewExample = {
+        title: '绿色能源示例 — 5个绿色能源项目',
+        budget: 8000, rate: 8, count: 5,
+        objective: 'composite', weights: { npv: 0.4, carbon: 0.3, jobs: 0.2, strategy: 0.1 },
+        mutex: '1,2', depend: '3→1|2;4→3',
+        data: data
+    };
+    renderExamplePreview();
+}
+
+function renderExamplePreview() {
+    if (!_previewExample) return;
+    const ex = _previewExample;
+
+    // 切换视图
+    document.getElementById('pf-config-card').style.display = 'none';
+    document.getElementById('pf-input-area').style.display = 'none';
+    document.getElementById('pf-example-preview').style.display = 'block';
+
+    // 标题
+    document.getElementById('pf-example-title').textContent = ex.title;
+
+    // 全局参数
+    document.getElementById('pf-example-budget').textContent = ex.budget + ' 万元';
+    document.getElementById('pf-example-rate').textContent = ex.rate + '%';
+
+    // 约束条件
+    let constraints = [];
+    if (ex.mutex) constraints.push('互斥组：' + ex.mutex.split(';').map((g, i) => `组${i+1}(${g})`).join('、'));
+    if (ex.depend) constraints.push('依赖：' + ex.depend.split(';').join('；'));
+    document.getElementById('pf-example-constraints').textContent = constraints.length > 0 ? constraints.join(' | ') : '无约束';
+
+    // 表格
+    const thead = document.querySelector('#pf-example-table thead');
+    const tbody = document.querySelector('#pf-example-table tbody');
+    const hasCF = ex.data[0].cf !== undefined;
+    const hasCarbon = ex.data[0].carbon !== undefined;
+    const hasJobs = ex.data[0].jobs !== undefined;
+    const hasStrategy = ex.data[0].strategy !== undefined;
+
+    let headers = '<tr><th>项目</th><th>初始投资(万)</th><th>寿命(年)</th>';
+    if (hasCF) headers += '<th>逐年现金流(万)</th>';
+    if (hasCarbon) headers += '<th>碳减排(吨/年)</th>';
+    if (hasJobs) headers += '<th>就业(人)</th>';
+    if (hasStrategy) headers += '<th>战略评分</th>';
+    headers += '</tr>';
+    thead.innerHTML = headers;
+
+    tbody.innerHTML = ex.data.map((d, i) => {
+        let row = `<tr><td><strong>${d.name}</strong></td><td>${d.inv}</td><td>${d.life}</td>`;
+        if (hasCF) {
+            const cfArr = d.cf.split(',');
+            const cfSum = cfArr.reduce((s, v) => s + parseFloat(v), 0);
+            row += `<td title="${d.cf}">${cfArr.slice(0, 3).join(',')}${cfArr.length > 3 ? '...共' + cfArr.length + '年' : ''}<br><span style="color:#94a3b8;font-size:11px;">年总计 ${cfSum.toFixed(0)}万</span></td>`;
+        }
+        if (hasCarbon) row += `<td>${d.carbon}</td>`;
+        if (hasJobs) row += `<td>${d.jobs}</td>`;
+        if (hasStrategy) row += `<td>${d.strategy}</td>`;
+        row += '</tr>';
+        return row;
+    }).join('');
+
+    // 滚动到预览区域
+    document.getElementById('pf-example-preview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function applyExampleData() {
+    if (!_previewExample) return;
+    const ex = _previewExample;
+
+    // 切换到输入区域视图
+    document.getElementById('pf-example-preview').style.display = 'none';
+    document.getElementById('pf-input-area').style.display = 'block';
+    document.getElementById('pf-config-card').style.display = 'none';
+
+    // 确保所有可选参数勾选框被选中
+    document.querySelectorAll('.pf-config-field').forEach(cb => cb.checked = true);
+    portfolioConfig.fields = { name: true, invest: true, life: true, cf: true, carbon: true, jobs: true, strategy: true };
+
+    // 全局参数
+    document.getElementById('pf-budget').value = ex.budget;
+    document.getElementById('pf-rate').value = ex.rate;
+    document.getElementById('pf-count').value = ex.count;
+    document.getElementById('pf-objective').value = ex.objective;
+    toggleWeightInputs();
+    if (ex.weights) {
+        document.getElementById('pf-w-npv').value = ex.weights.npv;
+        document.getElementById('pf-w-carbon').value = ex.weights.carbon;
+        document.getElementById('pf-w-jobs').value = ex.weights.jobs;
+        document.getElementById('pf-w-strategy').value = ex.weights.strategy;
+    }
+    updateWeightSum();
+    updateProjectForms();
+    setConstraints(ex.mutex || '', ex.depend || '');
+
+    // 填充项目数据
+    for (let i = 0; i < ex.data.length; i++) {
+        const d = ex.data[i];
+        if (document.getElementById(`pf-name-${i}`)) document.getElementById(`pf-name-${i}`).value = d.name;
+        if (document.getElementById(`pf-inv-${i}`)) document.getElementById(`pf-inv-${i}`).value = d.inv;
+        if (document.getElementById(`pf-life-${i}`)) document.getElementById(`pf-life-${i}`).value = d.life;
+        if (document.getElementById(`pf-carbon-${i}`)) document.getElementById(`pf-carbon-${i}`).value = d.carbon;
+        if (document.getElementById(`pf-jobs-${i}`)) document.getElementById(`pf-jobs-${i}`).value = d.jobs;
+        if (document.getElementById(`pf-strategy-${i}`)) document.getElementById(`pf-strategy-${i}`).value = d.strategy;
+        setProjectCF(i, d.cf);
+    }
+
+    calculatePortfolio();
+}
+
+function cancelExamplePreview() {
+    document.getElementById('pf-example-preview').style.display = 'none';
+    document.getElementById('pf-config-card').style.display = 'block';
+    _previewExample = null;
+}
+
+// 经典反例：按NPVR排序不一定是全局最优
+function loadPortfolioClassicCounterexample() {
+    // 设计一个经典反例：项目A投资小NPVR高但NPV低，项目B投资大NPVR低但NPV高
+    // 加上一个中等项目C，使得贪心法选A+C不如选B
+    document.getElementById('pf-budget').value = 500;
+    document.getElementById('pf-rate').value = 10;
+    document.getElementById('pf-count').value = 4;
+    document.getElementById('pf-objective').value = 'composite';
+    updateProjectForms();
+    setConstraints('', '');
+
+    // 精心设计的数据：
+    // 项目A: 投资100, NPV=50, NPVR=50%, IRR高  → 贪心NPVR会先选A
+    // 项目B: 投资400, NPV=120, NPVR=30%         → 但选B的总NPV更高
+    // 项目C: 投资150, NPV=60, NPVR=40%          → 贪心法选A+C=110万NPV
+    // 项目D: 投资80, NPV=30, NPVR=37.5%         → 但选B alone=120万NPV
+    const data = [
+        { name: '项目A', inv: 100, cf: '35,35,35,35', life: 4 },
+        { name: '项目B', inv: 400, cf: '120,120,120,120', life: 4 },
+        { name: '项目C', inv: 150, cf: '50,50,50,50', life: 4 },
+        { name: '项目D', inv: 80, cf: '28,28,28,28', life: 4 },
+    ];
+    for (let i = 0; i < 4; i++) {
+        document.getElementById(`pf-name-${i}`).value = data[i].name;
+        document.getElementById(`pf-inv-${i}`).value = data[i].inv;
+        document.getElementById(`pf-life-${i}`).value = data[i].life;
+        setProjectCF(i, data[i].cf);
+    }
+    calculatePortfolio();
+}
+
+// ============ 投资组合敏感性分析（滑动条实时） ============
+// 预算滑块 → 手动输入框同步
+function onSensBudgetSliderChange() {
+    const baseline = window._baselineResult;
+    if (!baseline) return;
+    const sliderVal = parseFloat(document.getElementById('sens-budget-slider').value);
+    const absBudget = baseline.budget * (sliderVal / 100);
+    document.getElementById('sens-budget-input').value = absBudget.toFixed(0);
+    updatePortfolioSensitivity();
+}
+
+// 预算手动输入 → 滑块同步
+function onSensBudgetInputChange() {
+    const baseline = window._baselineResult;
+    if (!baseline) return;
+    const inputVal = parseFloat(document.getElementById('sens-budget-input').value);
+    if (isNaN(inputVal) || inputVal <= 0 || baseline.budget <= 0) return;
+    const pct = (inputVal / baseline.budget) * 100;
+    document.getElementById('sens-budget-slider').value = Math.max(50, Math.min(150, pct));
+    updatePortfolioSensitivity();
+}
+
+// 折现率滑块 → 手动输入框同步
+function onSensRateSliderChange() {
+    const baseline = window._baselineResult;
+    if (!baseline) return;
+    const sliderVal = parseFloat(document.getElementById('sens-rate-slider').value);
+    const absRate = baseline.rate * (sliderVal / 100) * 100; // 转为百分比
+    document.getElementById('sens-rate-input').value = absRate.toFixed(1);
+    updatePortfolioSensitivity();
+}
+
+// 折现率手动输入 → 滑块同步
+function onSensRateInputChange() {
+    const baseline = window._baselineResult;
+    if (!baseline) return;
+    const inputVal = parseFloat(document.getElementById('sens-rate-input').value);
+    if (isNaN(inputVal) || inputVal < 0 || baseline.rate <= 0) return;
+    const pct = (inputVal / 100) / baseline.rate * 100;
+    document.getElementById('sens-rate-slider').value = Math.max(0, Math.min(300, pct));
+    updatePortfolioSensitivity();
+}
+
+function updatePortfolioSensitivity() {
+    const baseline = window._baselineResult;
+    if (!baseline || !baseline.combo) {
+        document.getElementById('pf-sensitivity-result').innerHTML = '<p class="pf-desc">请先运行"求解最优组合"</p>';
+        return;
+    }
+
+    const budgetSliderVal = parseFloat(document.getElementById('sens-budget-slider').value);
+    const rateSliderVal = parseFloat(document.getElementById('sens-rate-slider').value);
+
+    const baseBudget = baseline.budget;
+    const baseRate = baseline.rate;
+    const objective = baseline.objective;
+    const weights = baseline.weights;
+    const isComposite = baseline.isComposite;
+
+    // 计算调整后的值
+    const adjustedBudget = baseBudget * (budgetSliderVal / 100);
+    const adjustedRate = baseRate * (rateSliderVal / 100);
+
+    // 更新滑动条标签
+    document.getElementById('sens-budget-val').textContent = budgetSliderVal + '% (' + adjustedBudget.toFixed(0) + '万)';
+    document.getElementById('sens-rate-val').textContent = (adjustedRate * 100).toFixed(1) + '%';
+
+    // 重新计算各项目NPV（使用调整后折现率）
+    const projects = projectData.map(p => {
+        let npv = -p.invest;
+        for (let t = 0; t < p.cfArray.length; t++) {
+            npv += p.cfArray[t] / Math.pow(1 + adjustedRate, t + 1);
+        }
+        const irr = calculateProjectIRRDetailed(p.invest, p.cfArray);
+        const npvr = p.invest > 0 ? (npv / p.invest) * 100 : 0;
+        return { ...p, npv, irr, npvr };
+    });
+
+    // 穷举法求解（使用调整后预算）
+    const result = solveExhaustive(projects, adjustedBudget, _mutexGroups, _dependencies, objective, weights);
+    const combo = result.combo;
+
+    const objLabel = isComposite ? '综合得分' : (objective === 'npvr' ? '总NPVR' : '总NPV');
+    const objUnit = isComposite ? '' : (objective === 'npvr' ? '%' : '万');
+
+    // 计算当前得分和基准得分
+    let currentScore = 0, baselineScore = baseline.score;
+    let scoreDisplay = '', deltaDisplay = '', deltaClass = '';
+
+    if (combo) {
+        if (isComposite && weights) {
+            const allFeasible = result.allFeasible || [];
+            currentScore = evaluateComboValue(combo, objective, weights, allFeasible);
+            scoreDisplay = currentScore.toFixed(4);
+        } else if (objective === 'npvr') {
+            currentScore = combo.totalNPVR;
+            scoreDisplay = currentScore.toFixed(2) + '%';
+            baselineScore = baselineScore || 0;
+        } else {
+            currentScore = combo.totalNPV;
+            scoreDisplay = currentScore.toFixed(2) + '万';
+            baselineScore = baselineScore || 0;
+        }
+
+        const delta = currentScore - baselineScore;
+        const deltaPct = baselineScore !== 0 ? (delta / Math.abs(baselineScore) * 100) : 0;
+        if (Math.abs(delta) < 0.001) {
+            deltaDisplay = '与基准持平';
+            deltaClass = 'delta-same';
+        } else if (delta > 0) {
+            deltaDisplay = `↑ 较基准 +${Math.abs(deltaPct).toFixed(1)}%`;
+            deltaClass = 'delta-up';
+        } else {
+            deltaDisplay = `↓ 较基准 -${Math.abs(deltaPct).toFixed(1)}%`;
+            deltaClass = 'delta-down';
+        }
+    } else {
+        scoreDisplay = '无可行组合';
+        deltaDisplay = '当前参数下无满足约束的组合';
+        deltaClass = 'delta-down';
+    }
+
+    // 渲染结果卡片
+    const selectedNames = combo ? combo.selected.map(i => projectData[i]?.name || `项目${i+1}`) : [];
+    const investDisplay = combo ? combo.totalInvest.toFixed(0) : '—';
+    const investPct = combo ? (combo.totalInvest / adjustedBudget * 100).toFixed(1) : '—';
+
+    let html = `
+        <div class="sens-result-grid">
+            <div class="sens-result-item">
+                <div class="label">${objLabel}</div>
+                <div class="value">${scoreDisplay}</div>
+                <div class="delta ${deltaClass}">${deltaDisplay}</div>
+            </div>
+            <div class="sens-result-item">
+                <div class="label">选中项目</div>
+                <div class="value" style="font-size:14px;">${selectedNames.length > 0 ? selectedNames.join(' + ') : '无'}</div>
+                <div class="delta delta-same">${selectedNames.length} 个项目</div>
+            </div>
+            <div class="sens-result-item">
+                <div class="label">总投资额</div>
+                <div class="value">${investDisplay}万</div>
+                <div class="delta delta-same">预算利用率 ${investPct}%</div>
+            </div>
+            <div class="sens-result-item">
+                <div class="label">总NPV</div>
+                <div class="value">${combo ? combo.totalNPV.toFixed(2) : '—'}万</div>
+            </div>
+        </div>
+    `;
+
+    document.getElementById('pf-sensitivity-result').innerHTML = html;
+
+    // 更新对比图（预算和折现率两个维度）
+    drawSensitivitySliderChart(baseBudget, baseRate, objective, weights, isComposite, objLabel);
+}
+
+function drawSensitivitySliderChart(baseBudget, baseRate, objective, weights, isComposite, objLabel) {
+    const ctx = document.getElementById('pfSensChart').getContext('2d');
+    if (charts.pfSens) charts.pfSens.destroy();
+
+    const xLabels = ['50%','60%','70%','80%','90%','100%','110%','120%','130%','140%','150%'];
+
+    // ---- 帮助函数：在给定预算/折现率下求最优组合 ----
+    function solveAt(budgetPct, ratePct) {
+        const budget  = baseBudget * (budgetPct / 100);
+        const rate    = baseRate   * (ratePct  / 100);
+        const projs   = projectData.map(p => {
+            let npv = -p.invest;
+            for (let t = 0; t < p.cfArray.length; t++) {
+                npv += p.cfArray[t] / Math.pow(1 + Math.max(rate, 0.0001), t + 1);
+            }
+            const npvr = p.invest > 0 ? (npv / p.invest) * 100 : 0;
+            return { ...p, npv, npvr };
+        });
+        return solveExhaustive(projs, budget, _mutexGroups, _dependencies, objective, weights);
+    }
+
+    // ---- 基准（100% / 100%） ----
+    const baseResult = solveAt(100, 100);
+    const baseScore  = baseResult.combo ? evaluateComboValue(baseResult.combo, objective, weights, baseResult.allFeasible) : null;
+    const baseNPV    = baseResult.combo ? baseResult.combo.totalNPV : null;
+
+    // ---- 预算敏感性（50%~150%，折现率固定在基准） ----
+    const budgetScores = [], budgetNPVs = [], budgetPctChanges = [];
+    for (let pct = 50; pct <= 150; pct += 10) {
+        const res   = solveAt(pct, 100);
+        const score = res.combo ? evaluateComboValue(res.combo, objective, weights, res.allFeasible) : null;
+        const npv   = res.combo ? res.combo.totalNPV : null;
+        budgetScores.push(score);
+        budgetNPVs.push(npv);
+        budgetPctChanges.push(baseScore != null && score != null
+            ? ((score - baseScore) / Math.abs(baseScore) * 100) : null);
+    }
+
+    // ---- 折现率敏感性（50%~150%，预算固定在基准） ----
+    const rateScores = [], rateNPVs = [], ratePctChanges = [];
+    for (let pct = 50; pct <= 150; pct += 10) {
+        const res   = solveAt(100, pct);
+        const score = res.combo ? evaluateComboValue(res.combo, objective, weights, res.allFeasible) : null;
+        const npv   = res.combo ? res.combo.totalNPV : null;
+        rateScores.push(score);
+        rateNPVs.push(npv);
+        ratePctChanges.push(baseScore != null && score != null
+            ? ((score - baseScore) / Math.abs(baseScore) * 100) : null);
+    }
+
+    // ---- 绘制主图：综合得分（左轴）+ NPV绝对值（右轴） ----
+    charts.pfSens = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: xLabels,
+            datasets: [
+                {
+                    label: '综合得分（预算变化，折现率固定）',
+                    data: budgetScores,
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37,99,235,0.08)',
+                    tension: 0.25,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    borderWidth: 2.5,
+                    yAxisID: 'yScore'
+                },
+                {
+                    label: '综合得分（折现率变化，预算固定）',
+                    data: rateScores,
+                    borderColor: '#16a34a',
+                    backgroundColor: 'rgba(22,163,74,0.08)',
+                    tension: 0.25,
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    borderWidth: 2.5,
+                    yAxisID: 'yScore'
+                },
+                {
+                    label: '总NPV（预算变化）',
+                    data: budgetNPVs,
+                    borderColor: '#7c3aed',
+                    backgroundColor: 'transparent',
+                    tension: 0.25,
+                    pointRadius: 3,
+                    pointHoverRadius: 6,
+                    borderWidth: 1.5,
+                    borderDash: [5, 4],
+                    yAxisID: 'yNPV'
+                },
+                {
+                    label: '总NPV（折现率变化）',
+                    data: rateNPVs,
+                    borderColor: '#ea580c',
+                    backgroundColor: 'transparent',
+                    tension: 0.25,
+                    pointRadius: 3,
+                    pointHoverRadius: 6,
+                    borderWidth: 1.5,
+                    borderDash: [5, 4],
+                    yAxisID: 'yNPV'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                title: {
+                    display: true,
+                    text: `敏感性分析：参数变化对${isComposite ? '综合得分（f/f_max归一化）' : objLabel}及总NPV的影响`,
+                    font: { size: 13.5, weight: '700' },
+                    color: '#1e1b4b'
+                },
+                legend: { position: 'top', labels: { font: { size: 12 }, padding: 14 } },
+                tooltip: {
+                    callbacks: {
+                        label(ctx) {
+                            const v = ctx.parsed.y;
+                            if (v === null) return ctx.dataset.label + ': 无可行组合';
+                            if (ctx.dataset.yAxisID === 'yScore')
+                                return ctx.dataset.label + ': ' + v.toFixed(4);
+                            return ctx.dataset.label + ': ' + v.toFixed(1) + ' 万';
+                        },
+                        afterBody(items) {
+                            const idx = items[0]?.dataIndex;
+                            if (idx == null) return [];
+                            const bDelta = budgetPctChanges[idx];
+                            const rDelta = ratePctChanges[idx];
+                            const fmt = d => d == null ? 'N/A' : (d >= 0 ? '+' : '') + d.toFixed(2) + '%';
+                            return ['', `预算变化 Δ得分: ${fmt(bDelta)}`, `折现率变化 Δ得分: ${fmt(rDelta)}`];
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    title: { display: true, text: '参数比例（相对基准）', font: { size: 12 } },
+                    grid: { color: 'rgba(0,0,0,0.05)' }
+                },
+                yScore: {
+                    type: 'linear',
+                    position: 'left',
+                    title: { display: true, text: '综合得分（f/f_max归一化）', color: '#2563eb', font: { size: 12 } },
+                    ticks: { color: '#2563eb' },
+                    grid: { color: 'rgba(37,99,235,0.08)' }
+                },
+                yNPV: {
+                    type: 'linear',
+                    position: 'right',
+                    title: { display: true, text: '总 NPV（万元）', color: '#7c3aed', font: { size: 12 } },
+                    ticks: { color: '#7c3aed' },
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
+    });
+
+    // ---- 绘制各维度贡献图（折现率敏感性）----
+    if (isComposite && weights) {
+        const ctx2 = document.getElementById('pfSensDimChart')?.getContext('2d');
+        if (ctx2) {
+            if (charts.pfSensDim) charts.pfSensDim.destroy();
+            const dimDatasets = [];
+            const dimDefs = [
+                { key: 'totalNPV',      wKey: 'npv',      label: 'NPV 贡献',    color: '#2563eb' },
+                { key: 'totalCarbon',   wKey: 'carbon',   label: '碳减排 贡献',  color: '#16a34a' },
+                { key: 'totalJobs',     wKey: 'jobs',     label: '就业 贡献',    color: '#d97706' },
+                { key: 'totalStrategy', wKey: 'strategy', label: '战略评分 贡献', color: '#ec4899' }
+            ];
+            dimDefs.forEach(d => {
+                if (!(weights[d.wKey] > 0)) return;
+                // 用基准可行集的 fmax 对每个折现率场景下最优组合该维度值归一化
+                const baseMax = baseResult.allFeasible.length > 0
+                    ? Math.max(...baseResult.allFeasible.map(f => f[d.key] || 0)) : 0;
+                const data = [];
+                for (let pct = 50; pct <= 150; pct += 10) {
+                    const res = solveAt(100, pct);
+                    const val = res.combo ? (res.combo[d.key] || 0) : null;
+                    // 用当前可行集的 fmax 归一化，再乘权重得贡献
+                    const curMax = res.allFeasible.length > 0
+                        ? Math.max(...res.allFeasible.map(f => f[d.key] || 0)) : baseMax;
+                    const norm = curMax > 0 ? Math.max(0, val / curMax) : 0;
+                    data.push(val != null ? (weights[d.wKey] || 0) * norm : null);
+                }
+                dimDatasets.push({
+                    label: d.label,
+                    data,
+                    borderColor: d.color,
+                    backgroundColor: d.color + '18',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 4,
+                    borderWidth: 2
+                });
+            });
+            charts.pfSensDim = new Chart(ctx2, {
+                type: 'line',
+                data: { labels: xLabels, datasets: dimDatasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        title: { display: false },
+                        legend: { position: 'top', labels: { font: { size: 11.5 }, padding: 12 } },
+                        tooltip: {
+                            callbacks: {
+                                label(ctx) {
+                                    const v = ctx.parsed.y;
+                                    if (v === null) return ctx.dataset.label + ': N/A';
+                                    return ctx.dataset.label + ': ' + v.toFixed(4);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { title: { display: true, text: '折现率比例（相对基准）', font: { size: 11 } }, grid: { color: 'rgba(0,0,0,0.04)' } },
+                        y: {
+                            title: { display: true, text: '加权贡献分 (w × f/f_max)', font: { size: 11 } },
+                            stacked: false,
+                            min: 0
+                        }
+                    }
+                }
+            });
+        }
+    }
+}
+
+// ============ 排名前五的投资组合展示 ============
+function renderTop5Portfolios(allFeasible, objective, weights, projects) {
+    var container = document.getElementById('pf-top5-container');
+    if (!container) return;
+    var isComposite = objective === 'composite';
+    var top5 = allFeasible.slice(0, 5);
+    if (top5.length === 0) {
+        container.innerHTML = '<p class="pf-desc">无可行组合</p>';
+        return;
+    }
+
+    // 预计算 max（与穷举法完全一致，使用 f/f_max 归一化）
+    var norm = function(v, fmax) { return (fmax <= 0) ? 0 : Math.max(0, v / fmax); };
+    var vals = function(key) { return allFeasible.map(function(f) { return f[key] || 0; }); };
+    var maxNPV = Math.max.apply(null, vals('totalNPV'));
+    var maxC   = Math.max.apply(null, vals('totalCarbon'));
+    var maxJ   = Math.max.apply(null, vals('totalJobs'));
+    var maxS   = Math.max.apply(null, vals('totalStrategy'));
+
+    var medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+    var html = '';
+    for (var idx = 0; idx < top5.length; idx++) {
+        var row = top5[idx];
+        var medal = medals[idx] || '#' + (idx + 1);
+        var names = row.selected.map(function(i) { return projects[i]?.name || ('项目' + (i + 1)); });
+        var score = row.compositeScore !== undefined ? row.compositeScore : row.value;
+        var rankColor = ['#b45309','#6b7280','#92400e','#374151','#374151'][idx];
+        var rankBg   = ['#fef3c7','#f1f5f9','#fde68a','#f8fafc','#f8fafc'][idx];
+
+        html += `<div style="margin-bottom:18px;background:${rankBg};border:1.5px solid #e2e8f0;border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(15,23,42,0.06);">`;
+
+        // 标题行
+        html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">`;
+        html += `<div style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px;color:${rankColor}">`;
+        html += `<span style="font-size:20px;">${medal}</span><span>第 ${idx+1} 名：${names.join(' + ')}</span>`;
+        html += `</div>`;
+        if (isComposite && score !== undefined) {
+            html += `<div style="text-align:right;">
+                <div style="font-size:11px;color:#94a3b8;font-weight:600;letter-spacing:0.5px;">综合得分</div>
+                <div style="font-size:22px;font-weight:800;color:#4f46e5;">${score.toFixed(4)}</div>
+            </div>`;
+        }
+        html += `</div>`;
+
+        // 综合目标时展示归一化得分拆解
+        if (isComposite && weights) {
+            var nNPV = norm(row.totalNPV, maxNPV),
+                nC   = norm(row.totalCarbon, maxC),
+                nJ   = norm(row.totalJobs,   maxJ),
+                nS   = norm(row.totalStrategy,maxS);
+            var mkBar = function(v, w, label, color) {
+                var contrib = (w * v).toFixed(4);
+                return `<div style="margin-bottom:6px;">
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;margin-bottom:3px;">
+                        <span style="color:#475569;">${label}</span>
+                        <span style="color:#6b7280;">归一化 ${(v*100).toFixed(1)}%&nbsp;&nbsp;贡献 ${contrib}</span>
+                    </div>
+                    <div style="background:#e2e8f0;border-radius:4px;height:7px;overflow:hidden;">
+                        <div style="background:${color};height:100%;border-radius:4px;width:${(v*100).toFixed(1)}%;transition:width 0.4s ease;"></div>
+                    </div>
+                </div>`;
+            };
+            html += `<div style="background:white;border-radius:10px;padding:12px 14px;margin-bottom:12px;border:1px solid #e2e8f0;">
+                <div style="font-size:12px;font-weight:700;color:#64748b;margin-bottom:8px;letter-spacing:0.5px;">📊 各维度归一化得分（×权重 = 得分贡献）</div>
+                ${mkBar(nNPV,   weights.npv||0,    `财务 NPV（w=${weights.npv||0}）`,      '#4f46e5')}
+                ${mkBar(nC,     weights.carbon||0, `碳减排（w=${weights.carbon||0}）`,     '#10b981')}
+                ${mkBar(nJ,     weights.jobs||0,   `就业岗位（w=${weights.jobs||0}）`,     '#f59e0b')}
+                ${mkBar(nS,     weights.strategy||0,`战略评分（w=${weights.strategy||0}）`,'#ec4899')}
+            </div>`;
+        }
+
+        // 组合内各项目明细
+        html += '<div style="overflow-x:auto">';
+        html += '<table class="data-table" style="font-size:13px;min-width:600px">';
+        html += '<thead><tr><th>项目</th><th>投资(万)</th><th>NPV(万)</th><th>IRR(%)</th><th>NPVR(%)</th>';
+        if (isComposite) html += '<th>碳减排(吨/年)</th><th>就业(人)</th><th>战略评分</th>';
+        html += '<th>NPV可行性</th></tr></thead><tbody>';
+
+        for (var si = 0; si < row.selected.length; si++) {
+            var i = row.selected[si];
+            var p = projects[i];
+            var ok = p.npv >= 0;
+            html += '<tr>';
+            html += `<td><strong>${p.name}</strong></td>`;
+            html += `<td>${p.invest.toFixed(0)}</td>`;
+            html += `<td style="color:${ok ? 'var(--success)' : 'var(--danger)'};font-weight:600">${p.npv.toFixed(2)}</td>`;
+            html += `<td>${(p.irr * 100).toFixed(2)}</td>`;
+            html += `<td>${p.npvr.toFixed(2)}</td>`;
+            if (isComposite) {
+                html += `<td>${p.carbon.toFixed(0)}</td><td>${p.jobs.toFixed(0)}</td><td>${p.strategy.toFixed(0)}</td>`;
+            }
+            html += `<td><span style="display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700;${ok ? 'background:#dcfce7;color:#166534' : 'background:#fee2e2;color:#991b1b'}">${ok ? '✅ 可行' : '❌ 负NPV'}</span></td>`;
+            html += '</tr>';
+        }
+        html += '</tbody></table></div>';
+
+        // 组合汇总行
+        html += `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:12px;padding:10px 12px;background:white;border-radius:8px;border:1px solid var(--border-light);font-size:13px;">`;
+        html += `<div><span style="color:var(--text-light)">总投资：</span><strong>${row.totalInvest.toFixed(0)}</strong> 万</div>`;
+        html += `<div><span style="color:var(--text-light)">总NPV：</span><strong style="color:var(--success)">${row.totalNPV.toFixed(2)}</strong> 万</div>`;
+        if (isComposite) {
+            html += `<div><span style="color:var(--text-light)">碳减排：</span><strong>${row.totalCarbon.toFixed(0)}</strong> 吨/年</div>`;
+            html += `<div><span style="color:var(--text-light)">就业：</span><strong>${row.totalJobs.toFixed(0)}</strong> 人</div>`;
+            html += `<div><span style="color:var(--text-light)">战略评分：</span><strong>${row.totalStrategy.toFixed(0)}</strong> 分</div>`;
+        }
+        html += '</div></div>';
+    }
+    container.innerHTML = html;
+}
+
+// ============ 初始化 ============
+updateProjectForms();
+renderCustomFieldsList();
+
+// ============ 统一 KaTeX 渲染辅助（支持行内 \(...\) 和行间 $$...$$） ============
+function renderMath(el) {
+    if (!window.renderMathInElement) return;
+    renderMathInElement(el || document.body, {
+        delimiters: [
+            {left: '\\(', right: '\\)', display: false},
+            {left: '$$',  right: '$$',  display: true},
+            {left: '\\[', right: '\\]', display: true}   // 兼容 \[...\]
+        ],
+        throwOnError: false
+    });
+}
+
+// 全局LaTeX渲染：静态HTML中的公式（DOMContentLoaded 后确保执行）
+function initMathRender() {
+    if (window.renderMathInElement) {
+        renderMath(document.body);
+    } else {
+        document.addEventListener('DOMContentLoaded', initMathRender);
+    }
+}
+// 立即尝试，也在 DOMContentLoaded 后再渲染一次，保证 $$ 块不遗漏
+initMathRender();
+document.addEventListener('DOMContentLoaded', () => renderMath(document.body));
+</script>
+</body>
+</html>

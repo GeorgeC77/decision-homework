@@ -1,0 +1,100 @@
+{
+  "version": "1.0",
+  "exportDate": "2026-05-23T05:49:48.003Z",
+  "plans": [
+    {
+      "id": 1779515164785,
+      "name": "储蓄方案 1",
+      "type": "savings",
+      "initialPrincipal": 6000,
+      "annualDeposit": 10000,
+      "annualRate": 3,
+      "years": 10
+    },
+    {
+      "id": 1779515201796,
+      "name": "房屋贷款方案",
+      "type": "loan",
+      "loanAmount": 500000,
+      "years": 20,
+      "annualRate": 4.5
+    },
+    {
+      "id": 1779515223588,
+      "name": "手机分期方案",
+      "type": "installment",
+      "price": 10000,
+      "downPaymentRatio": 20,
+      "periods": 12,
+      "nominalAnnualRate": 12
+    },
+    {
+      "id": 1779515264903,
+      "name": "大学教育投资",
+      "type": "education",
+      "tuition": 50000,
+      "salaryIncrease": 30000,
+      "studyYears": 4,
+      "discountRate": 5
+    },
+    {
+      "id": 1779515274503,
+      "name": "自定义方案",
+      "type": "custom",
+      "cashFlows": [
+        {
+          "year": 0,
+          "amount": -1000000
+        },
+        {
+          "year": 1,
+          "amount": 200000
+        },
+        {
+          "year": 2,
+          "amount": 200000
+        },
+        {
+          "year": 3,
+          "amount": 200000
+        },
+        {
+          "year": 4,
+          "amount": 200000
+        },
+        {
+          "year": 5,
+          "amount": 200000
+        }
+      ],
+      "discountRate": 5
+    }
+  ],
+  "settings": {
+    "useInflation": true,
+    "inflationRate": 2.5,
+    "useCustomRates": false,
+    "customRates": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ]
+  }
+}

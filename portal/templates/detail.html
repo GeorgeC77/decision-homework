@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ group.name }} - 作业详情</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+        .back-btn {
+            display: inline-block;
+            margin: 20px 0;
+            padding: 10px 20px;
+            background: #1F4E79;
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .back-btn:hover { background: #163a5c; }
+        .detail-header {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .detail-header h2 { margin: 0 0 8px; color: #333; }
+        .detail-header p { margin: 0; color: #666; }
+        .iframe-wrapper {
+            width: 100%;
+            height: calc(100vh - 220px);
+            min-height: 600px;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            overflow: hidden;
+            background: white;
+        }
+        .iframe-wrapper iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 100px 20px;
+            color: #999;
+        }
+        .empty-state h2 { font-size: 48px; margin-bottom: 20px; }
+        .empty-state p { font-size: 20px; }
+        .file-list {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .file-list h3 { margin-bottom: 20px; color: #333; }
+        .file-list ul { list-style: none; padding: 0; }
+        .file-list li {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .file-list li:last-child { border-bottom: none; }
+        .file-list a {
+            color: #1F4E79;
+            text-decoration: none;
+            font-weight: bold;
+            padding: 6px 14px;
+            border: 1px solid #1F4E79;
+            border-radius: 4px;
+        }
+        .file-list a:hover { background: #1F4E79; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-btn">← 返回首页</a>
+
+        <div class="detail-header">
+            <h2>{{ group.name }}{% if group.title %}：{{ group.title }}{% endif %}</h2>
+            <p>
+                状态：<strong style="color: {{ '#2E8B57' if group.status == '已提交' else '#999' }}">{{ group.status }}</strong>
+            </p>
+            {% if group.desc %}
+            <p style="margin-top: 8px; color: #888;">{{ group.desc }}</p>
+            {% endif %}
+        </div>
+
+        {% if iframe_url %}
+        <div class="iframe-wrapper">
+            <iframe src="{{ iframe_url }}" allow="fullscreen"></iframe>
+        </div>
+        {% elif file_list %}
+        <div class="file-list">
+            <h3>📁 作业文件列表</h3>
+            <ul>
+                {% for filename in file_list %}
+                <li>
+                    <span>{{ filename }}</span>
+                    <a href="/hw/{{ group.id }}/{{ filename }}" target="_blank">查看 / 下载</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h2>📭</h2>
+            <p>该组作业尚未提交，暂无内容可展示。</p>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

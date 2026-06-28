@@ -1,0 +1,3 @@
+
+pandas、numpy、matplotlib、sklearn、scipy
+运行程序：在终端输入 streamlit run script13.py 

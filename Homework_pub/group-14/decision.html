@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>资金安排方案比较工具</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js">
+</script>
+<style>
+:root {
+  --bg: #f0f2f5;
+  --card-bg: #ffffff;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --accent: #06b6d4;
+  --danger: #ef4444;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --text: #1f2937;
+  --text-secondary: #6b7280;
+  --border: #e5e7eb;
+  --shadow: 0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg: 0 10px 25px rgba(0,0,0,.1);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --transition: .2s ease;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+  color: #fff;
+  padding: 18px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 10px rgba(0,0,0,.15);
+  position: sticky; top:0; z-index:100;
+}
+.header h1 { font-size:1.35rem; font-weight:700; letter-spacing:-0.5px; }
+.header .subtitle { font-size:.85rem; opacity:.8; font-weight:400; }
+
+/* Layout */
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 20px;
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 20px;
+}
+
+/* Cards */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+  border: 1px solid var(--border);
+}
+.card h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card h2 .icon { font-size:1.2rem; }
+
+/* Form styles */
+.form-group {
+  margin-bottom: 14px;
+}
+.form-group label {
+  display: block;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: .9rem;
+  transition: var(--transition);
+  background: #fafbfc;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(79,70,229,.12);
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items:center; gap:6px;
+  padding: 9px 18px; border:none; border-radius:var(--radius-sm);
+  font-size:.88rem; font-weight:600; cursor:pointer; transition:var(--transition);
+}
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-hover); transform:translateY(-1px); box-shadow:var(--shadow); }
+.btn-accent { background:var(--accent); color:#fff; }
+.btn-accent:hover { opacity:.9; }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-outline { background:transparent; border:1.5px solid var(--border); color:var(--text); }
+.btn-outline:hover { border-color:var(--primary); color:var(--primary); }
+.btn-sm { padding:5px 12px; font-size:.78rem; }
+.btn-group { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+
+/* Toggle */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+}
+.toggle-switch {
+  position: relative; width:44px; height:24px;
+}
+.toggle-switch input { opacity:0; width:0; height:0; }
+.toggle-slider {
+  position:absolute; cursor:pointer; top:0;left:0;right:0;bottom:0;
+  background:#d1d5db; border-radius:24px; transition:.3s;
+}
+.toggle-slider:before {
+  content:""; position:absolute; height:18px; width:18px;
+  left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.3s;
+}
+.toggle-switch input:checked + .toggle-slider { background:var(--primary); }
+.toggle-switch input:checked + .toggle-slider:before { transform:translateX(20px); }
+
+/* Plan list */
+.plan-list { max-height:360px; overflow-y:auto; }
+.plan-item {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 12px; border:1px solid var(--border); border-radius:var(--radius-sm);
+  margin-bottom:8px; cursor:pointer; transition:var(--transition);
+  font-size:.85rem;
+}
+.plan-item:hover { border-color:var(--primary); background:#f5f3ff; }
+.plan-item.active { border-color:var(--primary); background:#eef2ff; }
+.plan-item .plan-type {
+  font-size:.7rem; padding:2px 8px; border-radius:12px;
+  font-weight:600; color:#fff;
+}
+.type-savings { background:var(--success); }
+.type-loan { background:var(--danger); }
+.type-installment { background:var(--warning); }
+.type-education { background:var(--accent); }
+.type-custom { background:#8b5cf6; }
+
+/* Results */
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px,1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.result-box {
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.result-box .value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+.result-box.positive .value { color: var(--success); }
+.result-box.negative .value { color: var(--danger); }
+.result-box .label { font-size:.75rem; color:var(--text-secondary); margin-top:2px; }
+
+/* Comparison table */
+.comparison-table {
+  width:100%; border-collapse:collapse; font-size:.82rem; margin-top:8px;
+}
+.comparison-table th {
+  background:#f8fafc; padding:10px 12px; text-align:left;
+  font-weight:600; border-bottom:2px solid var(--border); font-size:.78rem;
+  color: var(--text-secondary); text-transform:uppercase; letter-spacing:.5px;
+}
+.comparison-table td {
+  padding:10px 12px; border-bottom:1px solid var(--border);
+}
+.comparison-table tr:hover td { background:#fafbfd; }
+.comparison-table .recommend {
+  background:#ecfdf5 !important;
+}
+.comparison-table .badge {
+  font-size:.7rem; padding:2px 8px; border-radius:10px; font-weight:600;
+}
+.badge-best { background:#d1fae5; color:#065f46; }
+.badge-worst { background:#fee2e2; color:#991b1b; }
+
+/* Recommendation banner */
+.recommend-banner {
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  border: 1.5px solid #6ee7b7;
+  border-radius: var(--radius-sm);
+  padding: 16px 20px;
+  margin-top: 16px;
+  font-weight: 600;
+  color: #065f46;
+}
+
+/* Chart container */
+.chart-wrap {
+  position: relative;
+  margin-top: 16px;
+}
+.chart-wrap canvas { max-height:320px; }
+
+/* Custom rates */
+.rate-table { width:100%; border-collapse:collapse; font-size:.82rem; margin-top:8px; }
+.rate-table th, .rate-table td {
+  padding:6px 8px; border:1px solid var(--border); text-align:center;
+}
+.rate-table input { width:80px; padding:4px 6px; text-align:center; border:1px solid var(--border); border-radius:4px; }
+
+/* File upload */
+.upload-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition);
+  font-size: .85rem;
+  color: var(--text-secondary);
+}
+.upload-zone:hover { border-color: var(--primary); color: var(--primary); }
+.upload-zone input { display:none; }
+
+/* Right panel */
+.right-panel { display:flex; flex-direction:column; gap:20px; }
+
+/* Responsive */
+@media (max-width:900px) {
+  .container { grid-template-columns:1fr; }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar { width:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:#d1d5db; border-radius:10px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div>
+    <h1>💰 资金安排方案比较工具</h1>
+    <div class="subtitle">储蓄 · 贷款 · 分期 · 教育投资 — 现值分析与智能推荐</div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,.3);" onclick="exportData()">📥 导出数据</button>
+    <label class="btn btn-outline" style="color:#fff;border-color:rgba(255,255,255,.3);cursor:pointer;">
+      📤 导入数据
+      <input type="file" accept=".json" style="display:none;" onchange="importData(event)">
+    </label>
+  </div>
+</header>
+
+<!-- Main container -->
+<div class="container">
+  <!-- Left Panel -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+    <!-- Add Plan -->
+    <div class="card">
+      <h2><span class="icon">➕</span> 添加方案</h2>
+      <div class="form-group">
+        <label>方案名称</label>
+        <input type="text" id="planName" placeholder="例如：方案A - 银行储蓄">
+      </div>
+      <div class="form-group">
+        <label>方案类型</label>
+        <select id="planType" onchange="onPlanTypeChange()">
+          <option value="savings">🏦 储蓄方案</option>
+          <option value="loan">🏠 贷款方案</option>
+          <option value="installment">📱 分期付款</option>
+          <option value="education">🎓 教育投资</option>
+          <option value="custom">⚙️ 自定义现金流</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="addPlan()" style="width:100%;justify-content:center;">
+        ➕ 添加方案
+      </button>
+    </div>
+
+    <!-- Plan List -->
+    <div class="card">
+      <h2><span class="icon">📋</span> 方案列表 <span style="font-weight:400;color:var(--text-secondary);font-size:.8rem;" id="planCount">(0个)</span></h2>
+      <div class="plan-list" id="planList">
+        <div style="color:var(--text-secondary);text-align:center;padding:30px;font-size:.85rem;">
+          暂无方案，请添加
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="clearAllPlans()" style="margin-top:8px;width:100%;justify-content:center;" id="btnClearAll" disabled>
+        🗑️ 清空全部方案
+      </button>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="right-panel">
+    <!-- Input Form -->
+    <div class="card" id="inputCard">
+      <h2><span class="icon">📝</span> <span id="inputTitle">请先选择或添加方案</span></h2>
+      <div id="dynamicInputs" style="text-align:center;padding:60px 30px;">
+        <div style="font-size:5rem;margin-bottom:20px;">👈</div>
+        <div style="font-size:1.6rem;font-weight:700;color:var(--text);margin-bottom:10px;line-height:1.5;">
+          请在左侧添加方案，然后点击方案进行编辑
+        </div>
+        <div style="font-size:1.6rem;color:var(--primary);font-weight:600;margin-top:12px;">
+          🚀 添加方案后这边就会变得精彩起来哦！快来试试吧！
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Settings -->
+    <div class="card" id="settingsCard">
+      <h2><span class="icon">⚙️</span> 全局参数</h2>
+      <div class="toggle-row">
+        <span style="font-weight:600;font-size:.85rem;">🌡️ 考虑通货膨胀</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="useInflation" onchange="toggleInflation()">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="form-group" id="inflationGroup" style="display:none;">
+        <label>通货膨胀率 (%)</label>
+        <input type="number" id="inflationRate" value="2.5" step="0.1" min="0" max="50" onchange="recalculateAll()">
+      </div>
+      <div class="toggle-row" style="margin-top:8px;">
+        <span style="font-weight:600;font-size:.85rem;">📊 使用自定义逐年利率</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="useCustomRates" onchange="toggleCustomRates()">
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div id="customRatesContainer" style="display:none;margin-top:12px;">
+        <div style="font-size:.8rem;color:var(--text-secondary);margin-bottom:6px;">逐年利率表 (%)（第1行为第1年）</div>
+        <table class="rate-table" id="rateTable">
+          <thead><tr><th>年份</th><th>利率 (%)</th></tr></thead>
+          <tbody id="rateTableBody"></tbody>
+        </table>
+        <div class="btn-group" style="margin-top:8px;">
+          <button class="btn btn-sm btn-outline" onclick="addRateRow()">+ 添加年份</button>
+          <button class="btn btn-sm btn-outline" onclick="removeRateRow()">- 移除年份</button>
+          <button class="btn btn-sm btn-accent" onclick="fillDefaultRates()">🔄 填充默认利率</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="card" id="resultsCard" style="display:none;">
+      <h2><span class="icon">📊</span> 计算结果与比较</h2>
+      <div id="resultsContent"></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="card" id="chartCard" style="display:none;">
+      <h2><span class="icon">📈</span> 可视化对比</h2>
+      <div class="chart-wrap"><canvas id="pvChart"></canvas></div>
+      <div class="chart-wrap" style="margin-top:20px;"><canvas id="fvChart"></canvas></div>
+    </div>
+
+    <!-- Sensitivity Analysis -->
+    <div class="card" id="sensitivityCard" style="display:none;">
+      <h2><span class="icon">🎯</span> 灵敏度分析 — 利率变化对现值的影响</h2>
+      <p style="font-size:.8rem;color:var(--text-secondary);margin-bottom:14px;">
+        分析各方案在不同利率水平下的现值变化趋势，帮助判断方案对利率变动的敏感程度。
+      </p>
+      <div class="form-row" style="grid-template-columns: 1fr 1fr 1fr auto; align-items:end;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>利率下限 (%)</label>
+          <input type="number" id="sensRateMin" value="0" step="0.5" min="0" max="50">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>利率上限 (%)</label>
+          <input type="number" id="sensRateMax" value="15" step="0.5" min="0.5" max="50">
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>采样点数</label>
+          <input type="number" id="sensSteps" value="30" step="5" min="5" max="100">
+        </div>
+        <button class="btn btn-accent" onclick="runSensitivityAnalysis()" style="height:40px;">🎯 运行灵敏度分析</button>
+      </div>
+      <div class="chart-wrap" style="margin-top:16px;">
+        <canvas id="sensitivityChart"></canvas>
+      </div>
+      <div id="sensitivitySummary" style="margin-top:14px;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 数据模型 ====================
+let plans = [];
+let activePlanIndex = -1;
+let chartPv = null;
+let chartFv = null;
+let chartSensitivity = null;
+const DEFAULT_WORK_YEARS = 40;
+
+// 方案类型配置
+const planTypeMeta = {
+  savings: { label: '储蓄方案', cls: 'type-savings', icon: '🏦' },
+  loan: { label: '贷款方案', cls: 'type-loan', icon: '🏠' },
+  installment: { label: '分期付款', cls: 'type-installment', icon: '📱' },
+  education: { label: '教育投资', cls: 'type-education', icon: '🎓' },
+  custom: { label: '自定义', cls: 'type-custom', icon: '⚙️' },
+};
+
+function createDefaultPlan(type) {
+  const base = {
+    id: Date.now(),
+    name: '',
+    type: type,
+  };
+  switch(type) {
+    case 'savings':
+      return { ...base, initialPrincipal: 0, annualDeposit: 10000, annualRate: 3.0, years: 10 };
+    case 'loan':
+      return { ...base, loanAmount: 500000, years: 20, annualRate: 4.5 };
+    case 'installment':
+      return { ...base, price: 10000, downPaymentRatio: 20, periods: 12, nominalAnnualRate: 12 };
+    case 'education':
+      return { ...base, tuition: 50000, salaryIncrease: 30000, studyYears: 4, discountRate: 5 };
+    case 'custom':
+      return { ...base, cashFlows: [{year:0, amount:-10000}, {year:1, amount:2000}, {year:2, amount:2000}, {year:3, amount:2000}, {year:4, amount:2000}, {year:5, amount:2000}], discountRate: 5 };
+    default: return base;
+  }
+}
+
+// ==================== 金融计算函数 ====================
+function getRateForYear(year, nominalRate, customRatesArr) {
+  const useCustom = document.getElementById('useCustomRates')?.checked;
+  if (useCustom && customRatesArr && year < customRatesArr.length) {
+    return customRatesArr[year] / 100;
+  }
+  return nominalRate / 100;
+}
+
+function getInflationAdjustedRate(nominalRate, inflationRate) {
+  const useInfl = document.getElementById('useInflation')?.checked;
+  if (useInfl && inflationRate > 0) {
+    return (1 + nominalRate) / (1 + inflationRate / 100) - 1;
+  }
+  return nominalRate;
+}
+
+function calcSavings(plan, customRatesArr) {
+  const { initialPrincipal, annualDeposit, annualRate, years } = plan;
+  const useInfl = document.getElementById('useInflation')?.checked;
+  const inflRate = useInfl ? parseFloat(document.getElementById('inflationRate')?.value || 0) : 0;
+
+  // 使用逐年利率计算FV
+  let fv = initialPrincipal;
+  for (let y = 0; y < years; y++) {
+    const r = getRateForYear(y, annualRate, customRatesArr);
+    fv = fv * (1 + r) + annualDeposit;
+  }
+  // 用平均利率近似计算PV
+  const avgRate = customRatesArr && customRatesArr.length >= years
+    ? customRatesArr.slice(0, years).reduce((a,b)=>a+b,0)/years/100
+    : annualRate / 100;
+  const pv = fv / Math.pow(1 + avgRate, years);
+
+  // 通货膨胀调整
+  let realFv = fv, realPv = pv;
+  if (useInfl && inflRate > 0) {
+    realFv = fv / Math.pow(1 + inflRate / 100, years);
+    realPv = realFv / Math.pow(1 + avgRate, years);
+  }
+  return { fv, pv, realFv, realPv, payment: annualDeposit, paymentLabel: '每年存入' };
+}
+
+function calcLoan(plan, customRatesArr) {
+  const { loanAmount, years, annualRate } = plan;
+  const useInfl = document.getElementById('useInflation')?.checked;
+  const inflRate = useInfl ? parseFloat(document.getElementById('inflationRate')?.value || 0) : 0;
+
+  const r = customRatesArr && customRatesArr.length > 0 ? customRatesArr[0] / 100 : annualRate / 100;
+  const n = years;
+  // 等额本息年还款额
+  const annualPayment = (r === 0)
+    ? loanAmount / n
+    : loanAmount * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+  const totalPayment = annualPayment * n;
+  // FV of all payments (未来还款总额)
+  let fv = 0;
+  for (let y = 0; y < n; y++) {
+    const rateY = getRateForYear(y, annualRate, customRatesArr);
+    fv += annualPayment * Math.pow(1 + rateY, n - 1 - y);
+  }
+  const avgR = customRatesArr && customRatesArr.length >= n
+    ? customRatesArr.slice(0,n).reduce((a,b)=>a+b,0)/n/100
+    : annualRate / 100;
+  const pv = fv / Math.pow(1 + avgR, n);
+
+  let realFv = fv, realPv = pv;
+  if (useInfl && inflRate > 0) {
+    realFv = fv / Math.pow(1 + inflRate/100, n);
+    realPv = realFv / Math.pow(1 + avgR, n);
+  }
+  return { fv, pv, realFv, realPv, payment: annualPayment, paymentLabel: '每年还款', totalPayment };
+}
+
+function calcInstallment(plan, customRatesArr) {
+  const { price, downPaymentRatio, periods, nominalAnnualRate } = plan;
+  const useInfl = document.getElementById('useInflation')?.checked;
+  const inflRate = useInfl ? parseFloat(document.getElementById('inflationRate')?.value || 0) : 0;
+
+  const downPayment = price * downPaymentRatio / 100;
+  const financed = price - downPayment;
+  const monthlyRate = (customRatesArr && customRatesArr.length > 0 ? customRatesArr[0]/100 : nominalAnnualRate/100) / 12;
+  const n = periods;
+
+  const monthlyPayment = (monthlyRate === 0)
+    ? financed / n
+    : financed * monthlyRate * Math.pow(1 + monthlyRate, n) / (Math.pow(1 + monthlyRate, n) - 1);
+  const totalPayment = downPayment + monthlyPayment * n;
+
+  const years = periods / 12;
+  const avgR = nominalAnnualRate / 100;
+  let fv = 0;
+  for (let m = 0; m < n; m++) {
+    const rM = monthlyRate;
+    fv += monthlyPayment * Math.pow(1 + rM, n - 1 - m);
+  }
+  fv += downPayment * Math.pow(1 + avgR, years);
+  const pv = fv / Math.pow(1 + avgR, years);
+
+  let realFv = fv, realPv = pv;
+  if (useInfl && inflRate > 0) {
+    realFv = fv / Math.pow(1 + inflRate/100, years);
+    realPv = realFv / Math.pow(1 + avgR, years);
+  }
+  return { fv, pv, realFv, realPv, payment: monthlyPayment, paymentLabel: '每期还款', totalPayment, downPayment, financed };
+}
+
+function calcEducation(plan, customRatesArr) {
+  const { tuition, salaryIncrease, studyYears, discountRate } = plan;
+  const useInfl = document.getElementById('useInflation')?.checked;
+  const inflRate = useInfl ? parseFloat(document.getElementById('inflationRate')?.value || 0) : 0;
+
+  const r = customRatesArr && customRatesArr.length > 0 ? customRatesArr[0]/100 : discountRate/100;
+  const workYears = DEFAULT_WORK_YEARS - studyYears;
+
+  // PV of tuition costs (paid at beginning of each study year)
+  let pvCost = 0;
+  for (let y = 0; y < studyYears; y++) {
+    pvCost += tuition / Math.pow(1 + r, y);
+  }
+  // PV of salary increase benefits (from year studyYears onward, for workYears)
+  let pvBenefit = 0;
+  for (let y = studyYears; y < studyYears + workYears; y++) {
+    pvBenefit += salaryIncrease / Math.pow(1 + r, y);
+  }
+  const netPv = pvBenefit - pvCost;
+
+  // FV at end of working period
+  const totalYears = studyYears + workYears;
+  const fvCost = pvCost * Math.pow(1 + r, totalYears);
+  const fvBenefit = pvBenefit * Math.pow(1 + r, totalYears);
+  const netFv = fvBenefit - fvCost;
+
+  let realFv = netFv, realPv = netPv;
+  if (useInfl && inflRate > 0) {
+    realFv = netFv / Math.pow(1 + inflRate/100, totalYears);
+    realPv = netPv; // already present value
+  }
+  return { fv: netFv, pv: netPv, realFv, realPv, payment: tuition, paymentLabel: '每年学费', pvCost, pvBenefit };
+}
+
+function calcCustom(plan, customRatesArr) {
+  const { cashFlows, discountRate } = plan;
+  const useInfl = document.getElementById('useInflation')?.checked;
+  const inflRate = useInfl ? parseFloat(document.getElementById('inflationRate')?.value || 0) : 0;
+
+  const r = customRatesArr && customRatesArr.length > 0 ? customRatesArr[0]/100 : discountRate/100;
+  const maxYear = Math.max(...cashFlows.map(cf => cf.year));
+
+  let pv = 0;
+  cashFlows.forEach(cf => {
+    pv += cf.amount / Math.pow(1 + r, cf.year);
+  });
+
+  let fv = 0;
+  cashFlows.forEach(cf => {
+    fv += cf.amount * Math.pow(1 + r, maxYear - cf.year);
+  });
+
+  let realFv = fv, realPv = pv;
+  if (useInfl && inflRate > 0) {
+    realFv = fv / Math.pow(1 + inflRate/100, maxYear);
+  }
+  return { fv, pv, realFv, realPv, payment: null, paymentLabel: '', totalPayment: null };
+}
+
+function calculatePlan(plan) {
+  const useCustom = document.getElementById('useCustomRates')?.checked;
+  let customRatesArr = null;
+  if (useCustom) {
+    customRatesArr = getCustomRatesArray();
+  }
+  switch(plan.type) {
+    case 'savings': return calcSavings(plan, customRatesArr);
+    case 'loan': return calcLoan(plan, customRatesArr);
+    case 'installment': return calcInstallment(plan, customRatesArr);
+    case 'education': return calcEducation(plan, customRatesArr);
+    case 'custom': return calcCustom(plan, customRatesArr);
+    default: return { fv:0, pv:0, realFv:0, realPv:0 };
+  }
+}
+
+function getCustomRatesArray() {
+  const tbody = document.getElementById('rateTableBody');
+  if (!tbody) return null;
+  const rows = tbody.querySelectorAll('tr');
+  const rates = [];
+  rows.forEach(row => {
+    const input = row.querySelector('input');
+    if (input) rates.push(parseFloat(input.value) || 0);
+  });
+  return rates.length > 0 ? rates : null;
+}
+
+// ==================== UI 交互 ====================
+function onPlanTypeChange() {
+  const type = document.getElementById('planType').value;
+  const nameInput = document.getElementById('planName');
+  if (!nameInput.value) {
+    const defaults = { savings:'银行储蓄方案', loan:'房屋贷款方案', installment:'手机分期方案', education:'大学教育投资', custom:'自定义方案' };
+    nameInput.value = defaults[type] || '';
+  }
+}
+
+function addPlan() {
+  const type = document.getElementById('planType').value;
+  const name = document.getElementById('planName').value.trim() || (planTypeMeta[type].label + ' ' + (plans.length+1));
+  const plan = createDefaultPlan(type);
+  plan.name = name;
+  plans.push(plan);
+  activePlanIndex = plans.length - 1;
+  renderPlanList();
+  selectPlan(activePlanIndex);
+  document.getElementById('planName').value = '';
+}
+
+function selectPlan(index) {
+  activePlanIndex = index;
+  renderPlanList();
+  renderInputForm();
+  recalculateAll();
+}
+
+function deletePlan(index) {
+  if (!confirm('确定删除方案「' + plans[index].name + '」吗？')) return;
+  plans.splice(index, 1);
+  if (activePlanIndex >= plans.length) activePlanIndex = plans.length - 1;
+  renderPlanList();
+  if (activePlanIndex >= 0) {
+    selectPlan(activePlanIndex);
+  } else {
+    clearInputForm();
+    clearResults();
+  }
+}
+
+function clearAllPlans() {
+  if (!confirm('确定清空全部方案吗？')) return;
+  plans = [];
+  activePlanIndex = -1;
+  renderPlanList();
+  clearInputForm();
+  clearResults();
+}
+
+function renderPlanList() {
+  const container = document.getElementById('planList');
+  const countEl = document.getElementById('planCount');
+  const btnClear = document.getElementById('btnClearAll');
+  countEl.textContent = `(${plans.length}个)`;
+  btnClear.disabled = plans.length === 0;
+
+  if (plans.length === 0) {
+    container.innerHTML = '<div style="color:var(--text-secondary);text-align:center;padding:30px;font-size:.85rem;">暂无方案，请添加</div>';
+    return;
+  }
+  container.innerHTML = plans.map((p, i) => {
+    const meta = planTypeMeta[p.type];
+    const active = i === activePlanIndex ? ' active' : '';
+    return `
+      <div class="plan-item${active}" onclick="selectPlan(${i})">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="plan-type ${meta.cls}">${meta.icon} ${meta.label}</span>
+          <span style="font-weight:600;">${escapeHtml(p.name)}</span>
+        </div>
+        <button class="btn btn-sm btn-outline" style="color:var(--danger);border-color:transparent;padding:2px 6px;"
+          onclick="event.stopPropagation();deletePlan(${i})" title="删除">✕</button>
+      </div>`;
+  }).join('');
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ==================== 动态输入表单 ====================
+function renderInputForm() {
+  if (activePlanIndex < 0 || activePlanIndex >= plans.length) {
+    clearInputForm();
+    return;
+  }
+  const plan = plans[activePlanIndex];
+  const meta = planTypeMeta[plan.type];
+  document.getElementById('inputTitle').textContent = meta.icon + ' ' + meta.label + '：' + plan.name;
+
+  let html = '';
+  switch(plan.type) {
+    case 'savings':
+      html = `
+        <div class="form-row">
+          <div class="form-group"><label>初始本金 (元)</label><input type="number" value="${plan.initialPrincipal}" onchange="updatePlanField('initialPrincipal',this.value)" step="1000"></div>
+          <div class="form-group"><label>每年存入金额 (元)</label><input type="number" value="${plan.annualDeposit}" onchange="updatePlanField('annualDeposit',this.value)" step="1000"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>年利率 (%)</label><input type="number" value="${plan.annualRate}" onchange="updatePlanField('annualRate',this.value)" step="0.1"></div>
+          <div class="form-group"><label>投资年限 (年)</label><input type="number" value="${plan.years}" onchange="updatePlanField('years',this.value)" min="1" max="50"></div>
+        </div>`;
+      break;
+    case 'loan':
+      html = `
+        <div class="form-row">
+          <div class="form-group"><label>贷款金额 (元)</label><input type="number" value="${plan.loanAmount}" onchange="updatePlanField('loanAmount',this.value)" step="10000"></div>
+          <div class="form-group"><label>还款年限 (年)</label><input type="number" value="${plan.years}" onchange="updatePlanField('years',this.value)" min="1" max="50"></div>
+        </div>
+        <div class="form-group"><label>年利率 (%)</label><input type="number" value="${plan.annualRate}" onchange="updatePlanField('annualRate',this.value)" step="0.1"></div>`;
+      break;
+    case 'installment':
+      html = `
+        <div class="form-row">
+          <div class="form-group"><label>商品价格 (元)</label><input type="number" value="${plan.price}" onchange="updatePlanField('price',this.value)" step="1000"></div>
+          <div class="form-group"><label>首付比例 (%)</label><input type="number" value="${plan.downPaymentRatio}" onchange="updatePlanField('downPaymentRatio',this.value)" step="1" min="0" max="100"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>分期期数 (月)</label><input type="number" value="${plan.periods}" onchange="updatePlanField('periods',this.value)" min="1" max="120"></div>
+          <div class="form-group"><label>名义年利率 (%)</label><input type="number" value="${plan.nominalAnnualRate}" onchange="updatePlanField('nominalAnnualRate',this.value)" step="0.1"></div>
+        </div>`;
+      break;
+    case 'education':
+      html = `
+        <div class="form-row">
+          <div class="form-group"><label>当前每年学费 (元)</label><input type="number" value="${plan.tuition}" onchange="updatePlanField('tuition',this.value)" step="1000"></div>
+          <div class="form-group"><label>毕业后预期年薪增长 (元)</label><input type="number" value="${plan.salaryIncrease}" onchange="updatePlanField('salaryIncrease',this.value)" step="1000"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>学习年限 (年)</label><input type="number" value="${plan.studyYears}" onchange="updatePlanField('studyYears',this.value)" min="1" max="10"></div>
+          <div class="form-group"><label>折现率 (%)</label><input type="number" value="${plan.discountRate}" onchange="updatePlanField('discountRate',this.value)" step="0.1"></div>
+        </div>
+        <p style="font-size:.78rem;color:var(--text-secondary);margin-top:8px;">💡 假设工作年限为 ${DEFAULT_WORK_YEARS} 年（含学习年限）</p>`;
+      break;
+    case 'custom':
+      html = `
+        <div class="form-group"><label>折现率 (%)</label><input type="number" value="${plan.discountRate}" onchange="updatePlanField('discountRate',this.value)" step="0.1"></div>
+        <div style="font-size:.82rem;font-weight:600;margin-bottom:6px;">现金流（负数为支出，正数为收入）</div>
+        <table class="rate-table" id="cashFlowTable">
+          <thead><tr><th>年份</th><th>金额 (元)</th><th>操作</th></tr></thead>
+          <tbody>${(plan.cashFlows||[]).map((cf,i) => `
+            <tr>
+              <td>第${cf.year}年</td>
+              <td><input type="number" value="${cf.amount}" onchange="updateCashFlow(${i},'amount',this.value)" step="1000"></td>
+              <td><button class="btn btn-sm btn-outline" style="color:var(--danger);" onclick="deleteCashFlow(${i})">✕</button></td>
+            </tr>`).join('')}</tbody>
+        </table>
+        <button class="btn btn-sm btn-accent" style="margin-top:8px;" onclick="addCashFlow()">+ 添加现金流</button>`;
+      break;
+  }
+  document.getElementById('dynamicInputs').innerHTML = html;
+}
+
+function clearInputForm() {
+  document.getElementById('inputTitle').textContent = '请先选择或添加方案';
+  document.getElementById('dynamicInputs').innerHTML = `
+        <div style="font-size:5rem;margin-bottom:20px;">👈</div>
+        <div style="font-size:1.6rem;font-weight:700;color:var(--text);margin-bottom:10px;line-height:1.5;">
+          请在左侧添加方案，然后点击方案进行编辑
+        </div>
+        <div style="font-size:1.2rem;color:var(--primary);font-weight:600;margin-top:12px;">
+          🚀 添加方案后这边就会变得精彩起来哦！快来试试吧！
+        </div>`;
+}
+
+function updatePlanField(field, value) {
+  if (activePlanIndex < 0) return;
+  const numVal = field === 'name' ? value : (parseFloat(value) || 0);
+  plans[activePlanIndex][field] = numVal;
+  // Update plan list name if name changed
+  if (field === 'name') renderPlanList();
+  recalculateAll();
+}
+
+function updateCashFlow(index, field, value) {
+  if (activePlanIndex < 0) return;
+  plans[activePlanIndex].cashFlows[index][field] = parseFloat(value) || 0;
+  recalculateAll();
+}
+
+function addCashFlow() {
+  if (activePlanIndex < 0) return;
+  const cfs = plans[activePlanIndex].cashFlows || [];
+  const maxYear = cfs.length > 0 ? Math.max(...cfs.map(c=>c.year)) + 1 : cfs.length;
+  cfs.push({ year: maxYear, amount: 0 });
+  plans[activePlanIndex].cashFlows = cfs;
+  renderInputForm();
+  recalculateAll();
+}
+
+function deleteCashFlow(index) {
+  if (activePlanIndex < 0) return;
+  plans[activePlanIndex].cashFlows.splice(index, 1);
+  renderInputForm();
+  recalculateAll();
+}
+
+// ==================== 全局参数 ====================
+function toggleInflation() {
+  const checked = document.getElementById('useInflation').checked;
+  document.getElementById('inflationGroup').style.display = checked ? 'block' : 'none';
+  recalculateAll();
+}
+
+function toggleCustomRates() {
+  const checked = document.getElementById('useCustomRates').checked;
+  document.getElementById('customRatesContainer').style.display = checked ? 'block' : 'none';
+  if (checked) {
+    fillDefaultRates();
+  }
+  recalculateAll();
+}
+
+function fillDefaultRates() {
+  const tbody = document.getElementById('rateTableBody');
+  const currentRows = tbody.querySelectorAll('tr').length;
+  const targetRows = Math.max(currentRows, 20);
+  let html = '';
+  for (let i = 0; i < targetRows; i++) {
+    html += `<tr><td>第${i+1}年</td><td><input type="number" value="${(3.0).toFixed(1)}" step="0.1" onchange="recalculateAll()"></td></tr>`;
+  }
+  tbody.innerHTML = html;
+}
+
+function addRateRow() {
+  const tbody = document.getElementById('rateTableBody');
+  const rowCount = tbody.querySelectorAll('tr').length;
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>第${rowCount+1}年</td><td><input type="number" value="3.0" step="0.1" onchange="recalculateAll()"></td>`;
+  tbody.appendChild(tr);
+}
+
+function removeRateRow() {
+  const tbody = document.getElementById('rateTableBody');
+  const rows = tbody.querySelectorAll('tr');
+  if (rows.length > 1) {
+    tbody.removeChild(rows[rows.length - 1]);
+    recalculateAll();
+  }
+}
+
+// ==================== 计算与展示 ====================
+function recalculateAll() {
+  if (plans.length === 0 || activePlanIndex < 0) {
+    clearResults();
+    return;
+  }
+  // Re-sync form values to plan (in case user was editing)
+  syncFormToPlan();
+  renderResults();
+  renderCharts();
+  document.getElementById('sensitivityCard').style.display = 'block';
+  runSensitivityAnalysis();
+}
+
+function syncFormToPlan() {
+  if (activePlanIndex < 0) return;
+  // This is handled by onchange events on inputs, but just in case
+}
+
+function renderResults() {
+  const resultsCard = document.getElementById('resultsCard');
+  const chartCard = document.getElementById('chartCard');
+  resultsCard.style.display = 'block';
+  chartCard.style.display = 'block';
+
+  const useInfl = document.getElementById('useInflation')?.checked;
+  const calculations = plans.map(p => ({ plan: p, ...calculatePlan(p) }));
+
+  // 对于每个方案，判断是收入型还是支出型
+  const isIncomeType = (plan) => ['savings', 'education'].includes(plan.type);
+  // 对于自定义方案，判断PV正负
+  const getDirection = (plan, calc) => {
+    if (plan.type === 'custom') return calc.pv >= 0 ? 'income' : 'expense';
+    return isIncomeType(plan) ? 'income' : 'expense';
+  };
+
+  // 按现值排序
+  const sorted = [...calculations].sort((a, b) => a.pv - b.pv);
+  // 对于支出型，PV越低越好（负得少或正得少）；对于收入型，PV越高越好
+  // 混合排序：按PV升序排列，但在推荐时区分方向
+
+  let html = '';
+
+  // 每个方案的详细结果
+  calculations.forEach((calc, i) => {
+    const p = calc.plan;
+    const meta = planTypeMeta[p.type];
+    const direction = getDirection(p, calc);
+    html += `
+      <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border);">
+        <h3 style="font-size:.95rem;margin-bottom:12px;">${meta.icon} ${escapeHtml(p.name)} <span class="plan-type ${meta.cls}">${meta.label}</span></h3>
+        <div class="result-grid">
+          <div class="result-box ${direction==='income'?'positive':''}">
+            <div class="value">${fmtMoney(calc.fv)}</div>
+            <div class="label">未来终值 (FV)</div>
+          </div>
+          <div class="result-box ${direction==='income'?'positive':''}">
+            <div class="value">${fmtMoney(calc.pv)}</div>
+            <div class="label">当前现值 (PV)</div>
+          </div>`;
+
+    if (calc.payment !== null) {
+      html += `
+          <div class="result-box">
+            <div class="value">${fmtMoney(calc.payment)}</div>
+            <div class="label">${calc.paymentLabel || '每期还款'}</div>
+          </div>`;
+    }
+    if (calc.totalPayment !== null && calc.totalPayment !== undefined) {
+      html += `
+          <div class="result-box">
+            <div class="value">${fmtMoney(calc.totalPayment)}</div>
+            <div class="label">总还款额</div>
+          </div>`;
+    }
+    if (calc.downPayment !== undefined) {
+      html += `
+          <div class="result-box">
+            <div class="value">${fmtMoney(calc.downPayment)}</div>
+            <div class="label">首付金额</div>
+          </div>`;
+    }
+    if (calc.pvCost !== undefined) {
+      html += `
+          <div class="result-box negative">
+            <div class="value">${fmtMoney(calc.pvCost)}</div>
+            <div class="label">学费现值 (成本)</div>
+          </div>
+          <div class="result-box positive">
+            <div class="value">${fmtMoney(calc.pvBenefit)}</div>
+            <div class="label">薪资增长现值 (收益)</div>
+          </div>`;
+    }
+
+    if (useInfl) {
+      html += `
+          <div class="result-box">
+            <div class="value">${fmtMoney(calc.realFv)}</div>
+            <div class="label">🌡️ 实际购买力调整后FV</div>
+          </div>
+          <div class="result-box">
+            <div class="value">${fmtMoney(calc.realPv)}</div>
+            <div class="label">🌡️ 实际购买力调整后PV</div>
+          </div>`;
+    }
+    html += `</div></div>`;
+  });
+
+  // 比较表
+  html += `<h3 style="font-size:.95rem;margin:20px 0 10px;">📋 方案现值比较表（按现值从低到高排序）</h3>`;
+  html += `<p style="font-size:.78rem;color:var(--text-secondary);margin-bottom:10px;">
+    💡 对<strong>支出型</strong>方案（贷款/分期），现值越低越有利；对<strong>收入型</strong>方案（储蓄/教育投资），现值越高越有利。
+    自定义方案根据净现值正负自动判断。</p>`;
+  html += `<table class="comparison-table">
+    <thead><tr><th>排名</th><th>方案名称</th><th>类型</th><th>方向</th><th>现值 (PV)</th>${useInfl?'<th>调整后PV</th>':''}<th>评价</th></tr></thead>
+    <tbody>`;
+
+  // Determine best/worst for each direction group
+  const incomePlans = sorted.filter(s => getDirection(s.plan, s) === 'income');
+  const expensePlans = sorted.filter(s => getDirection(s.plan, s) === 'expense');
+
+  // For expenses: lower PV is better (less negative or less positive outflow)
+  // For income: higher PV is better
+  const bestExpense = expensePlans.length > 0 ? expensePlans[0] : null; // lowest PV
+  const bestIncome = incomePlans.length > 0 ? incomePlans[incomePlans.length - 1] : null; // highest PV
+  const worstExpense = expensePlans.length > 0 ? expensePlans[expensePlans.length - 1] : null;
+  const worstIncome = incomePlans.length > 0 ? incomePlans[0] : null;
+
+  sorted.forEach((calc, i) => {
+    const p = calc.plan;
+    const meta = planTypeMeta[p.type];
+    const direction = getDirection(p, calc);
+    const dirLabel = direction === 'income' ? '📈 收入型' : '📉 支出型';
+    let badge = '';
+    if (direction === 'expense' && calc === bestExpense) badge = '<span class="badge badge-best">🏆 最有利</span>';
+    else if (direction === 'income' && calc === bestIncome) badge = '<span class="badge badge-best">🏆 最有利</span>';
+    else if (direction === 'expense' && calc === worstExpense && expensePlans.length > 1) badge = '<span class="badge badge-worst">⚠️ 最不利</span>';
+    else if (direction === 'income' && calc === worstIncome && incomePlans.length > 1) badge = '<span class="badge badge-worst">⚠️ 最不利</span>';
+
+    const rowClass = badge.includes('最有利') ? ' recommend' : '';
+    html += `<tr class="${rowClass}">
+      <td>${i+1}</td>
+      <td><strong>${escapeHtml(p.name)}</strong></td>
+      <td><span class="plan-type ${meta.cls}">${meta.label}</span></td>
+      <td>${dirLabel}</td>
+      <td><strong>${fmtMoney(calc.pv)}</strong></td>
+      ${useInfl?`<td>${fmtMoney(calc.realPv)}</td>`:''}
+      <td>${badge}</td>
+    </tr>`;
+  });
+  html += `</tbody></table>`;
+
+  // 推荐
+  html += `<div class="recommend-banner">`;
+  if (bestExpense && expensePlans.length >= 1) {
+    html += `💡 <strong>支出型推荐：</strong>选择「<strong>${escapeHtml(bestExpense.plan.name)}</strong>」，其现值最低（${fmtMoney(bestExpense.pv)}），意味着实际支出负担最小。<br>`;
+  }
+  if (bestIncome && incomePlans.length >= 1) {
+    html += `💰 <strong>收入型推荐：</strong>选择「<strong>${escapeHtml(bestIncome.plan.name)}</strong>」，其现值最高（${fmtMoney(bestIncome.pv)}），意味着未来收益最大。`;
+  }
+  if (expensePlans.length === 0 && incomePlans.length === 0) {
+    html += `请添加至少一个方案以获取推荐。`;
+  }
+  html += `</div>`;
+
+  document.getElementById('resultsContent').innerHTML = html;
+}
+
+function fmtMoney(val) {
+  if (val === undefined || val === null || isNaN(val)) return '—';
+  const abs = Math.abs(val);
+  const sign = val < 0 ? '-' : '';
+  if (abs >= 1e8) return sign + '¥' + (abs/1e8).toFixed(2) + '亿';
+  if (abs >= 1e4) return sign + '¥' + (abs/1e4).toFixed(2) + '万';
+  return sign + '¥' + abs.toFixed(2);
+}
+
+function clearResults() {
+  document.getElementById('resultsCard').style.display = 'none';
+  document.getElementById('chartCard').style.display = 'none';
+  document.getElementById('sensitivityCard').style.display = 'none';
+  if (chartPv) { chartPv.destroy(); chartPv = null; }
+  if (chartFv) { chartFv.destroy(); chartFv = null; }
+  if (chartSensitivity) { chartSensitivity.destroy(); chartSensitivity = null; }
+  document.getElementById('sensitivitySummary').innerHTML = '';
+}
+
+// ==================== 图表 ====================
+function renderCharts() {
+  const calculations = plans.map(p => ({ plan: p, ...calculatePlan(p) }));
+  const useInfl = document.getElementById('useInflation')?.checked;
+
+  const labels = calculations.map(c => c.plan.name);
+  const pvData = calculations.map(c => c.pv);
+  const fvData = calculations.map(c => c.fv);
+
+  const colors = ['#4f46e5','#06b6d4','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6'];
+
+  // PV Chart
+  const pvCtx = document.getElementById('pvChart').getContext('2d');
+  if (chartPv) chartPv.destroy();
+  chartPv = new Chart(pvCtx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: '现值 (PV)',
+        data: pvData,
+        backgroundColor: pvData.map((v,i) => colors[i % colors.length] + '99'),
+        borderColor: pvData.map((v,i) => colors[i % colors.length]),
+        borderWidth: 2,
+        borderRadius: 6,
+      }],
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        title: { display: true, text: '方案现值对比 (PV Comparison)', font: { size: 14, weight: 'bold' } },
+        tooltip: { callbacks: { label: ctx => 'PV: ' + fmtMoney(ctx.raw) } },
+      },
+      scales: {
+        y: {
+          ticks: { callback: v => fmtMoney(v) },
+        },
+      },
+    },
+  });
+
+  // FV Chart
+  const fvCtx = document.getElementById('fvChart').getContext('2d');
+  if (chartFv) chartFv.destroy();
+  chartFv = new Chart(fvCtx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: '未来终值 (FV)',
+        data: fvData,
+        backgroundColor: fvData.map((v,i) => colors[i % colors.length] + '99'),
+        borderColor: fvData.map((v,i) => colors[i % colors.length]),
+        borderWidth: 2,
+        borderRadius: 6,
+      }],
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        title: { display: true, text: '方案未来终值对比 (FV Comparison)', font: { size: 14, weight: 'bold' } },
+        tooltip: { callbacks: { label: ctx => 'FV: ' + fmtMoney(ctx.raw) } },
+      },
+      scales: {
+        y: {
+          ticks: { callback: v => fmtMoney(v) },
+        },
+      },
+    },
+  });
+}
+
+// ==================== 灵敏度分析 ====================
+function getPlanRateField(plan) {
+  const map = {
+    savings: 'annualRate',
+    loan: 'annualRate',
+    installment: 'nominalAnnualRate',
+    education: 'discountRate',
+    custom: 'discountRate',
+  };
+  return map[plan.type] || 'annualRate';
+}
+
+function getPlanRateLabel(plan) {
+  const map = {
+    savings: '年利率',
+    loan: '年利率',
+    installment: '名义年利率',
+    education: '折现率',
+    custom: '折现率',
+  };
+  return map[plan.type] || '利率';
+}
+
+function calcPlanPVAtRate(plan, ratePercent) {
+  const r = ratePercent / 100;
+  const useInfl = document.getElementById('useInflation')?.checked;
+  const inflRate = useInfl ? parseFloat(document.getElementById('inflationRate')?.value || 0) / 100 : 0;
+
+  switch (plan.type) {
+    case 'savings': {
+      const { initialPrincipal, annualDeposit, years } = plan;
+      let fv = initialPrincipal;
+      for (let y = 0; y < years; y++) {
+        fv = fv * (1 + r) + annualDeposit;
+      }
+      const pv = fv / Math.pow(1 + r, years);
+      if (useInfl && inflRate > 0) {
+        return pv / Math.pow(1 + inflRate, years);
+      }
+      return pv;
+    }
+    case 'loan': {
+      const { loanAmount, years } = plan;
+      if (r === 0) return loanAmount;
+      const annualPayment = loanAmount * r * Math.pow(1 + r, years) / (Math.pow(1 + r, years) - 1);
+      let fv = 0;
+      for (let y = 0; y < years; y++) {
+        fv += annualPayment * Math.pow(1 + r, years - 1 - y);
+      }
+      const pv = fv / Math.pow(1 + r, years);
+      if (useInfl && inflRate > 0) {
+        return pv / Math.pow(1 + inflRate, years);
+      }
+      return pv;
+    }
+    case 'installment': {
+      const { price, downPaymentRatio, periods } = plan;
+      const downPayment = price * downPaymentRatio / 100;
+      const financed = price - downPayment;
+      const monthlyRate = r / 12;
+      const n = periods;
+      const years = periods / 12;
+      if (monthlyRate === 0) {
+        const pv = downPayment + financed;
+        return useInfl && inflRate > 0 ? pv / Math.pow(1 + inflRate, years) : pv;
+      }
+      const monthlyPayment = financed * monthlyRate * Math.pow(1 + monthlyRate, n) / (Math.pow(1 + monthlyRate, n) - 1);
+      let fv = 0;
+      for (let m = 0; m < n; m++) {
+        fv += monthlyPayment * Math.pow(1 + monthlyRate, n - 1 - m);
+      }
+      fv += downPayment * Math.pow(1 + r, years);
+      const pv = fv / Math.pow(1 + r, years);
+      if (useInfl && inflRate > 0) {
+        return pv / Math.pow(1 + inflRate, years);
+      }
+      return pv;
+    }
+    case 'education': {
+      const { tuition, salaryIncrease, studyYears } = plan;
+      const workYears = DEFAULT_WORK_YEARS - studyYears;
+      let pvCost = 0;
+      for (let y = 0; y < studyYears; y++) {
+        pvCost += tuition / Math.pow(1 + r, y);
+      }
+      let pvBenefit = 0;
+      for (let y = studyYears; y < studyYears + workYears; y++) {
+        pvBenefit += salaryIncrease / Math.pow(1 + r, y);
+      }
+      return pvBenefit - pvCost;
+    }
+    case 'custom': {
+      const { cashFlows } = plan;
+      let pv = 0;
+      (cashFlows || []).forEach(cf => {
+        pv += cf.amount / Math.pow(1 + r, cf.year);
+      });
+      return pv;
+    }
+    default: return 0;
+  }
+}
+
+function runSensitivityAnalysis() {
+  if (plans.length === 0) return;
+
+  const rateMin = parseFloat(document.getElementById('sensRateMin').value) || 0;
+  const rateMax = parseFloat(document.getElementById('sensRateMax').value) || 15;
+  const steps = parseInt(document.getElementById('sensSteps').value) || 30;
+
+  if (rateMin >= rateMax) {
+    document.getElementById('sensitivitySummary').innerHTML =
+      '<p style="color:var(--danger);">⚠️ 利率下限必须小于上限。</p>';
+    return;
+  }
+
+  // Generate rate points
+  const rates = [];
+  const stepSize = (rateMax - rateMin) / (steps - 1);
+  for (let i = 0; i < steps; i++) {
+    rates.push(rateMin + stepSize * i);
+  }
+
+  // Calculate PV for each plan at each rate
+  const colors = ['#4f46e5','#ef4444','#10b981','#f59e0b','#06b6d4','#8b5cf6','#ec4899','#14b8a6'];
+  const datasets = plans.map((plan, idx) => {
+    const pvValues = rates.map(r => calcPlanPVAtRate(plan, r));
+    return {
+      label: plan.name,
+      data: pvValues,
+      borderColor: colors[idx % colors.length],
+      backgroundColor: colors[idx % colors.length] + '22',
+      borderWidth: 2.5,
+      tension: 0.3,
+      pointRadius: 2,
+      pointHoverRadius: 5,
+      fill: false,
+    };
+  });
+
+  // Render chart
+  const ctx = document.getElementById('sensitivityChart').getContext('2d');
+  if (chartSensitivity) chartSensitivity.destroy();
+
+  const xLabel = plans.length > 0 ? getPlanRateLabel(plans[0]) : '利率';
+
+  chartSensitivity = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: rates.map(r => r.toFixed(1) + '%'),
+      datasets: datasets,
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        title: {
+          display: true,
+          text: '灵敏度分析 — 利率变化 vs 方案现值',
+          font: { size: 14, weight: 'bold' },
+        },
+        tooltip: {
+          callbacks: {
+            title: ctx => '利率: ' + ctx[0].label,
+            label: ctx => ctx.dataset.label + ': ' + fmtMoney(ctx.raw),
+          },
+        },
+        legend: { position: 'bottom' },
+      },
+      scales: {
+        x: {
+          title: { display: true, text: xLabel + ' (%)' },
+          ticks: {
+            maxTicksLimit: 15,
+            callback: (v, i) => (i % Math.max(1, Math.floor(steps / 12)) === 0) ? rates[i].toFixed(1) + '%' : '',
+          },
+        },
+        y: {
+          title: { display: true, text: '现值 (PV)' },
+          ticks: { callback: v => fmtMoney(v) },
+        },
+      },
+    },
+  });
+
+  // Generate summary table
+  renderSensitivitySummary(rates, datasets);
+}
+
+function renderSensitivitySummary(rates, datasets) {
+  let html = '<h3 style="font-size:.9rem;margin-bottom:10px;">📋 灵敏度指标汇总</h3>';
+  html += '<table class="comparison-table"><thead><tr>';
+  html += '<th>方案</th><th>利率0%附近PV</th><th>利率' + rates[rates.length-1].toFixed(1) + '%附近PV</th>';
+  html += '<th>PV变化幅度</th><th>敏感度评级</th></tr></thead><tbody>';
+
+  datasets.forEach((ds, i) => {
+    const pvFirst = ds.data[0];
+    const pvLast = ds.data[ds.data.length - 1];
+    const change = Math.abs(pvLast - pvFirst);
+    const pctChange = Math.abs(pvFirst) > 1 ? (change / Math.abs(pvFirst) * 100) : 0;
+
+    let sensitivity;
+    if (pctChange > 80) sensitivity = '<span style="color:#ef4444;font-weight:700;">🔴 极高</span>';
+    else if (pctChange > 40) sensitivity = '<span style="color:#f59e0b;font-weight:700;">🟡 较高</span>';
+    else if (pctChange > 15) sensitivity = '<span style="color:#06b6d4;font-weight:700;">🔵 中等</span>';
+    else sensitivity = '<span style="color:#10b981;font-weight:700;">🟢 较低</span>';
+
+    html += `<tr>
+      <td><strong>${escapeHtml(ds.label)}</strong></td>
+      <td>${fmtMoney(pvFirst)}</td>
+      <td>${fmtMoney(pvLast)}</td>
+      <td>${fmtMoney(change)}（${pctChange.toFixed(1)}%）</td>
+      <td>${sensitivity}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  html += '<p style="font-size:.78rem;color:var(--text-secondary);margin-top:8px;">';
+  html += '💡 <strong>敏感度解读：</strong>PV变化幅度越大，方案受利率波动影响越大。';
+  html += '若您预期未来利率上升，应优先选择敏感度较低的方案以降低不确定性风险。';
+  html += '</p>';
+
+  document.getElementById('sensitivitySummary').innerHTML = html;
+}
+
+// ==================== 导入导出 ====================
+function exportData() {
+  if (plans.length === 0) {
+    alert('没有可导出的方案数据。');
+    return;
+  }
+  const useInfl = document.getElementById('useInflation').checked;
+  const data = {
+    version: '1.0',
+    exportDate: new Date().toISOString(),
+    plans: plans,
+    settings: {
+      useInflation: useInfl,
+      inflationRate: useInfl ? parseFloat(document.getElementById('inflationRate').value) : 0,
+      useCustomRates: document.getElementById('useCustomRates').checked,
+      customRates: getCustomRatesArray(),
+    },
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'financial-plans-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.plans || !Array.isArray(data.plans)) {
+        alert('无效的数据文件格式。');
+        return;
+      }
+      plans = data.plans;
+      activePlanIndex = plans.length > 0 ? 0 : -1;
+
+      // Restore settings
+      if (data.settings) {
+        document.getElementById('useInflation').checked = data.settings.useInflation || false;
+        document.getElementById('inflationRate').value = data.settings.inflationRate || 2.5;
+        document.getElementById('inflationGroup').style.display = data.settings.useInflation ? 'block' : 'none';
+
+        document.getElementById('useCustomRates').checked = data.settings.useCustomRates || false;
+        document.getElementById('customRatesContainer').style.display = data.settings.useCustomRates ? 'block' : 'none';
+        if (data.settings.customRates && data.settings.customRates.length > 0) {
+          const tbody = document.getElementById('rateTableBody');
+          tbody.innerHTML = data.settings.customRates.map((r, i) =>
+            `<tr><td>第${i+1}年</td><td><input type="number" value="${r}" step="0.1" onchange="recalculateAll()"></td></tr>`
+          ).join('');
+        }
+      }
+
+      renderPlanList();
+      if (activePlanIndex >= 0) {
+        selectPlan(activePlanIndex);
+      } else {
+        clearInputForm();
+        clearResults();
+      }
+      alert(`成功导入 ${plans.length} 个方案！`);
+    } catch(err) {
+      alert('文件解析失败：' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ==================== 初始化 ====================
+function init() {
+  // 确保rateTableBody存在（通过renderPlanList已经创建了HTML结构）
+  toggleCustomRates(); // 初始化时可能被调用, 先设置默认
+  document.getElementById('customRatesContainer').style.display = 'none';
+  document.getElementById('useCustomRates').checked = false;
+
+  // 预填充逐年利率表
+  const tbody = document.getElementById('rateTableBody');
+  if (tbody && tbody.children.length === 0) {
+    fillDefaultRates();
+  }
+}
+
+// 页面加载后初始化
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

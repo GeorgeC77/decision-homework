@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>投资组合智能选择系统</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --apple-blue: #0071E3;
+  --apple-blue-hover: #0077ED;
+  --apple-gray: #86868b;
+  --apple-dark: #1D1D1F;
+  --apple-light: #F5F5F7;
+  --apple-border: #D2D2D7;
+  --apple-green: #34C759;
+  --apple-red: #FF3B30;
+  --apple-orange: #FF9500;
+  --apple-purple: #AF52DE;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F5F5F7 100%);
+  color: var(--apple-dark);
+  min-height: 100vh;
+}
+
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 380px;
+  min-width: 380px;
+  background: rgba(255,255,255,0.95);
+  border-right: 1px solid var(--apple-border);
+  padding: 28px 24px;
+  overflow-y: auto;
+  max-height: 100vh;
+  position: sticky;
+  top: 0;
+}
+
+.sidebar h2 { font-size: 20px; font-weight: 600; margin-bottom: 20px; }
+.sidebar h3 { font-size: 15px; font-weight: 600; margin: 20px 0 10px; }
+.sidebar h4 { font-size: 13px; font-weight: 600; margin: 14px 0 8px; color: var(--apple-gray); text-transform: uppercase; letter-spacing: 0.5px; }
+
+.sidebar label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--apple-gray);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.sidebar input[type="range"] {
+  width: 100%;
+  accent-color: var(--apple-blue);
+  margin-bottom: 16px;
+}
+
+.sidebar .range-info {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--apple-dark);
+  margin-top: -12px;
+  margin-bottom: 16px;
+}
+
+.sidebar input[type="text"],
+.sidebar input[type="number"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--apple-border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  margin-bottom: 8px;
+  transition: border-color 0.2s;
+}
+
+.sidebar input[type="text"]:focus,
+.sidebar input[type="number"]:focus {
+  outline: none;
+  border-color: var(--apple-blue);
+  box-shadow: 0 0 0 3px rgba(0,113,227,0.15);
+}
+
+.sidebar button {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--apple-blue);
+  color: white;
+  width: 100%;
+}
+.btn-primary:hover { background: var(--apple-blue-hover); }
+
+.btn-danger {
+  background: transparent;
+  color: var(--apple-red);
+  border: 1px solid var(--apple-red) !important;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+}
+.btn-danger:hover { background: rgba(255,59,48,0.08); }
+
+.btn-sm {
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+}
+
+.btn-outline {
+  background: transparent;
+  color: var(--apple-blue);
+  border: 1px solid var(--apple-blue) !important;
+}
+.btn-outline:hover { background: rgba(0,113,227,0.06); }
+
+.btn-reset {
+  background: transparent;
+  color: var(--apple-gray);
+  border: 1px solid var(--apple-border) !important;
+  width: 100%;
+  margin-top: 8px;
+}
+.btn-reset:hover { background: rgba(0,0,0,0.04); }
+
+.project-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: var(--apple-light);
+  border-radius: 10px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.project-item .info { flex: 1; }
+.project-item .name { font-weight: 600; }
+.project-item .detail { color: var(--apple-gray); font-size: 12px; }
+
+.constraint-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--apple-light);
+  border-radius: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.separator {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--apple-border), transparent);
+  margin: 20px 0;
+}
+
+.algo-legend {
+  font-size: 12px;
+  color: var(--apple-gray);
+  line-height: 1.8;
+}
+
+/* ── Main ── */
+.main-content {
+  flex: 1;
+  padding: 32px 40px;
+  overflow-y: auto;
+}
+
+.main-content h1 { font-size: 32px; font-weight: 700; margin-bottom: 6px; }
+.main-content .subtitle { color: var(--apple-gray); font-size: 15px; margin-bottom: 28px; }
+
+/* Tabs */
+.tab-nav {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  padding: 12px 22px;
+  border: 1px solid var(--apple-border);
+  border-radius: 12px;
+  background: white;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--apple-gray);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.tab-btn:hover {
+  background: rgba(0,113,227,0.06);
+  color: var(--apple-blue);
+  border-color: var(--apple-blue);
+}
+
+.tab-btn.active {
+  background: var(--apple-blue);
+  color: white;
+  border-color: var(--apple-blue);
+}
+
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Cards */
+.metric-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.metric-card {
+  background: white;
+  border: 1px solid var(--apple-border);
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+}
+
+.metric-card .label { font-size: 13px; color: var(--apple-gray); font-weight: 500; margin-bottom: 6px; }
+.metric-card .value { font-size: 28px; font-weight: 700; color: var(--apple-dark); }
+
+.project-card {
+  background: white;
+  border: 1px solid var(--apple-border);
+  border-radius: 16px;
+  padding: 20px;
+  margin: 12px 0;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+}
+
+.recommendation-box {
+  background: white;
+  border: 1px solid var(--apple-border);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  margin-bottom: 24px;
+}
+
+.rec-title {
+  font-size: 14px;
+  color: var(--apple-blue);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 12px;
+}
+
+.rec-summary {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--apple-dark);
+  line-height: 1.4;
+  margin-bottom: 16px;
+}
+
+.apple-card {
+  background: rgba(255,255,255,0.9);
+  border: 1px solid var(--apple-border);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08), 0 4px 24px rgba(0,0,0,0.04);
+}
+
+.badge {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.badge-greedy { background: rgba(255,149,0,0.12); color: var(--apple-orange); border: 1px solid rgba(255,149,0,0.3); }
+.badge-dp { background: rgba(0,113,227,0.12); color: var(--apple-blue); border: 1px solid rgba(0,113,227,0.3); }
+.badge-exhaustive { background: rgba(52,199,89,0.12); color: var(--apple-green); border: 1px solid rgba(52,199,89,0.3); }
+
+.selected-tag {
+  background: var(--apple-green);
+  color: white;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.npv-positive { color: var(--apple-green); }
+.npv-negative { color: var(--apple-red); }
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+}
+
+table th {
+  text-align: left;
+  padding: 12px 16px;
+  background: var(--apple-light);
+  font-weight: 600;
+  color: var(--apple-gray);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--apple-border);
+}
+
+table th:first-child { border-radius: 10px 0 0 0; }
+table th:last-child { border-radius: 0 10px 0 0; }
+
+table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--apple-border);
+}
+
+table tr:last-child td:first-child { border-radius: 0 0 0 10px; }
+table tr:last-child td:last-child { border-radius: 0 0 10px 0; }
+
+table tbody tr:hover { background: rgba(0,113,227,0.04); }
+
+.gain-box {
+  background: linear-gradient(135deg, rgba(52,199,89,0.1), rgba(52,199,89,0.05));
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+  margin-top: 16px;
+}
+
+.chart-container { margin: 16px 0; }
+
+.algo-compare {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.reason-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.reason-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--apple-blue);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+footer {
+  text-align: center;
+  color: var(--apple-gray);
+  font-size: 13px;
+  padding: 40px 0 20px;
+}
+
+footer .divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--apple-border), transparent);
+  margin-bottom: 20px;
+}
+
+.warning-box {
+  background: #FFF3CD;
+  border: 1px solid #FFECB5;
+  border-radius: 10px;
+  padding: 14px 18px;
+  color: #856404;
+  font-size: 14px;
+}
+
+.info-box {
+  background: #E8F4FD;
+  border: 1px solid #B8DAF5;
+  border-radius: 10px;
+  padding: 14px 18px;
+  color: #0C5460;
+  font-size: 14px;
+}
+
+.medal-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.medal-card {
+  background: white;
+  border: 1px solid var(--apple-border);
+  border-radius: 16px;
+  padding: 24px;
+  text-align: center;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+}
+
+.medal-icon { font-size: 40px; margin-bottom: 8px; }
+
+.radio-group {
+  display: flex;
+  gap: 16px;
+  margin: 12px 0 24px;
+}
+
+.radio-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .app-layout { flex-direction: column; }
+  .sidebar { width: 100%; min-width: unset; max-height: unset; position: static; }
+  .main-content { padding: 20px; }
+  .metric-row { grid-template-columns: repeat(2, 1fr); }
+  .algo-compare { grid-template-columns: 1fr; }
+  .medal-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+
+<!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <h2>⚙ 输入模块</h2>
+
+  <label>预算限制（万元）</label>
+  <input type="range" id="budget-slider" min="10" max="100" value="30" step="5">
+  <div class="range-info" id="budget-display">30 万元</div>
+
+  <label>折现率</label>
+  <input type="range" id="rate-slider" min="3" max="15" value="8" step="1">
+  <div class="range-info" id="rate-display">8%</div>
+
+  <div class="separator"></div>
+
+  <h3>📋 项目管理</h3>
+
+  <div id="project-list"></div>
+
+  <h4>添加新项目</h4>
+  <input type="text" id="new-name" placeholder="项目名称（如：新能源基金）">
+  <input type="number" id="new-cost" placeholder="初始投资（万元）" min="1" max="1000" value="10">
+  <input type="number" id="new-years" placeholder="项目期限（年）" min="1" max="20" value="5">
+  <input type="text" id="new-cf" placeholder="各年净现金流（万元，逗号分隔）如：-10,2,3,4,5,6">
+  <button class="btn-primary" id="btn-add-project">添加项目</button>
+  <div id="add-error" style="color:var(--apple-red);font-size:12px;margin-top:6px;"></div>
+
+  <div class="separator"></div>
+
+  <h3>🔗 约束设置</h3>
+
+  <h4>互斥项目组（同组内最多选1个）</h4>
+  <div id="mutual-list"></div>
+  <div style="display:flex;gap:8px;">
+    <input type="text" id="mutual-input" placeholder="P1,P2" style="flex:1;">
+    <button class="btn-outline btn-sm" id="btn-add-mutual">添加</button>
+  </div>
+
+  <h4>项目依赖（选后者必须先选前者）</h4>
+  <div id="dep-list"></div>
+  <div style="display:flex;gap:8px;">
+    <input type="text" id="dep-input" placeholder="P1,P2（选P2必须先选P1）" style="flex:1;">
+    <button class="btn-outline btn-sm" id="btn-add-dep">添加</button>
+  </div>
+
+  <button class="btn-reset" id="btn-reset-constraints">重置所有约束</button>
+
+  <div class="separator"></div>
+  <button class="btn-reset" id="btn-reset-all">恢复默认项目数据</button>
+
+  <div class="separator"></div>
+  <div class="algo-legend">
+    <b>算法说明</b><br>
+    <span style="color:var(--apple-orange);">● 贪心法</span>：按NPVR排序<br>
+    <span style="color:var(--apple-blue);">● 动态规划</span>：0-1背包最优<br>
+    <span style="color:var(--apple-green);">● 穷举搜索</span>：含全部约束
+  </div>
+</aside>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<main class="main-content">
+  <h1>多项目投资组合智能选择系统</h1>
+  <p class="subtitle">选题方向四：在预算约束下，从多个投资项目中选择最优组合使总NPV最大</p>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab="analysis">📊 项目分析</button>
+    <button class="tab-btn" data-tab="recommendation">🎯 智能推荐</button>
+    <button class="tab-btn" data-tab="explanation">📈 解释与图表</button>
+    <button class="tab-btn" data-tab="sensitivity">🔬 敏感性分析</button>
+  </div>
+
+  <!-- Tab 1: 项目分析 -->
+  <div class="tab-panel active" id="panel-analysis">
+    <h3 style="margin-bottom:16px;">各项目财务指标一览</h3>
+    <div class="metric-row" id="metrics-row"></div>
+    <div id="project-table"></div>
+    <h3 style="margin:24px 0 16px;">NPVR 排行榜 TOP 3</h3>
+    <div class="medal-row" id="medal-row"></div>
+  </div>
+
+  <!-- Tab 2: 智能推荐 -->
+  <div class="tab-panel" id="panel-recommendation">
+    <h3 style="margin-bottom:16px;">智能推荐结果</h3>
+    <div id="rec-box"></div>
+    <h4>推荐选中的项目</h4>
+    <div id="rec-projects"></div>
+    <h4 style="margin-top:24px;">预算使用情况</h4>
+    <div class="metric-row" id="budget-metrics"></div>
+    <h4 style="margin-top:24px;">三种算法结果对比</h4>
+    <div class="algo-compare" id="algo-compare"></div>
+    <div id="npv-gain"></div>
+  </div>
+
+  <!-- Tab 3: 解释与图表 -->
+  <div class="tab-panel" id="panel-explanation">
+    <h3 style="margin-bottom:16px;">决策解释与可视化</h3>
+    <h4>各项目NPV对比</h4>
+    <div class="chart-container" id="chart-npv-bar" style="min-height:400px;"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px;">
+      <div>
+        <h4>推荐组合预算分配</h4>
+        <div class="chart-container" id="chart-budget-pie" style="min-height:380px;"></div>
+      </div>
+      <div>
+        <h4>推荐理由</h4>
+        <div id="reasoning-list"></div>
+      </div>
+    </div>
+    <h4 style="margin-top:24px;">当前约束条件</h4>
+    <div id="constraints-info"></div>
+  </div>
+
+  <!-- Tab 4: 敏感性分析 -->
+  <div class="tab-panel" id="panel-sensitivity">
+    <h3 style="margin-bottom:16px;">敏感性分析</h3>
+    <div class="radio-group" id="sens-type-group">
+      <label><input type="radio" name="sens-type" value="rate" checked> 折现率敏感性</label>
+      <label><input type="radio" name="sens-type" value="budget"> 预算敏感性</label>
+    </div>
+    <div class="chart-container" id="chart-sensitivity" style="min-height:420px;"></div>
+    <div id="sens-caption" style="color:var(--apple-gray);font-size:13px;line-height:1.6;"></div>
+  </div>
+
+  <footer>
+    <div class="divider"></div>
+    <div>多项目投资组合智能选择系统 · 选题方向四</div>
+    <div style="margin-top:8px;">智能决策理论与方法 · 第二次作业</div>
+  </footer>
+</main>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+const DEFAULT_PROJECTS = [
+  { id: "P1", name: "指数基金定投", cost: 100000, cashflows: [-100000, 18000, 20000, 22000, 24000, 26000], years: 5 },
+  { id: "P2", name: "债券型基金", cost: 80000, cashflows: [-80000, 10000, 10000, 10000, 10000, 90000], years: 5 },
+  { id: "P3", name: "REITs房地产信托", cost: 150000, cashflows: [-150000, 12000, 14000, 16000, 18000, 170000], years: 5 },
+  { id: "P4", name: "黄金定投", cost: 60000, cashflows: [-60000, 5000, 6000, 8000, 9000, 72000], years: 5 },
+  { id: "P5", name: "储蓄型保险", cost: 50000, cashflows: [-50000, 4000, 4000, 4000, 4000, 58000], years: 5 },
+  { id: "P6", name: "科技股ETF", cost: 120000, cashflows: [-120000, 8000, 12000, 20000, 28000, 160000], years: 5 },
+];
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('portfolio_state');
+    if (saved) return JSON.parse(saved);
+  } catch(e) {}
+  return {
+    projects: JSON.parse(JSON.stringify(DEFAULT_PROJECTS)),
+    mutualGroups: [],
+    dependencies: [],
+    budgetWan: 30,
+    ratePct: 8
+  };
+}
+
+function saveState(s) {
+  try {
+    localStorage.setItem('portfolio_state', JSON.stringify({
+      projects: s.projects,
+      mutualGroups: s.mutualGroups,
+      dependencies: s.dependencies,
+      budgetWan: s.budgetWan,
+      ratePct: s.ratePct
+    }));
+  } catch(e) {}
+}
+
+let state = loadState();
+
+// ═══════════════════════════════════════════════════
+// FINANCIAL CALCULATIONS
+// ═══════════════════════════════════════════════════
+function calcNPV(rate, cashflows) {
+  return cashflows.reduce((sum, cf, t) => sum + cf / Math.pow(1 + rate, t), 0);
+}
+
+function calcIRR(cashflows, guess) {
+  guess = guess || 0.1;
+  for (let iter = 0; iter < 100; iter++) {
+    let npv = 0, dnpv = 0;
+    for (let t = 0; t < cashflows.length; t++) {
+      npv += cashflows[t] / Math.pow(1 + guess, t);
+      if (t > 0) dnpv += -t * cashflows[t] / Math.pow(1 + guess, t + 1);
+    }
+    if (Math.abs(dnpv) < 1e-12) break;
+    const newGuess = guess - npv / dnpv;
+    if (Math.abs(newGuess - guess) < 1e-7) return newGuess;
+    guess = newGuess;
+  }
+  return guess;
+}
+
+function calcNPVR(npv, cost) {
+  if (cost === 0) return 0;
+  return npv / cost;
+}
+
+function calcPayback(cashflows) {
+  const investment = Math.abs(cashflows[0]);
+  let cumulative = 0;
+  for (let i = 1; i < cashflows.length; i++) {
+    cumulative += cashflows[i];
+    if (cumulative >= investment) {
+      const prev = cumulative - cashflows[i];
+      const fraction = cashflows[i] > 0 ? (investment - prev) / cashflows[i] : 0;
+      return i - 1 + fraction;
+    }
+  }
+  return Infinity;
+}
+
+function analyzeProject(project, rate) {
+  const cf = project.cashflows;
+  const cost = project.cost;
+  const npv = calcNPV(rate, cf);
+  let irr = null;
+  try {
+    const r = calcIRR(cf);
+    if (!isNaN(r) && isFinite(r)) irr = r;
+  } catch(e) {}
+  const npvr = calcNPVR(npv, cost);
+  const payback = calcPayback(cf);
+  return {
+    id: project.id,
+    name: project.name,
+    cost: cost,
+    npv: Math.round(npv * 100) / 100,
+    irr: irr !== null ? Math.round(irr * 10000) / 100 : null,
+    npvr: Math.round(npvr * 10000) / 10000,
+    payback: payback !== Infinity ? Math.round(payback * 100) / 100 : null,
+  };
+}
+
+function analyzeAllProjects(projects, rate) {
+  const results = projects.map(p => analyzeProject(p, rate));
+  results.sort((a, b) => b.npvr - a.npvr);
+  return results;
+}
+
+// ═══════════════════════════════════════════════════
+// ALGORITHM 1: GREEDY (NPVR sort)
+// ═══════════════════════════════════════════════════
+function greedySelection(projects, budget, rate) {
+  const analyzed = analyzeAllProjects(projects, rate);
+  const projMap = {};
+  projects.forEach(p => { projMap[p.id] = p; });
+  const selected = [];
+  let remaining = budget;
+  for (const info of analyzed) {
+    const cost = projMap[info.id].cost;
+    if (cost <= remaining) {
+      selected.push(info);
+      remaining -= cost;
+    }
+  }
+  const totalCost = selected.reduce((s, p) => s + p.cost, 0);
+  const totalNpv = selected.reduce((s, p) => s + p.npv, 0);
+  return {
+    method: "贪心法（NPVR排序）",
+    selected,
+    totalCost: Math.round(totalCost * 100) / 100,
+    totalNpv: Math.round(totalNpv * 100) / 100,
+    remainingBudget: Math.round(remaining * 100) / 100,
+    budgetUtilization: budget > 0 ? Math.round(totalCost / budget * 1000) / 10 : 0,
+  };
+}
+
+// ═══════════════════════════════════════════════════
+// ALGORITHM 2: DP (0-1 knapsack)
+// ═══════════════════════════════════════════════════
+function dpSelection(projects, budget, rate) {
+  const analyzed = {};
+  projects.forEach(p => { analyzed[p.id] = analyzeProject(p, rate); });
+  const unit = 10000;
+  const W = Math.floor(budget / unit);
+  const n = projects.length;
+  const costs = projects.map(p => Math.floor(p.cost / unit));
+  const values = projects.map(p => analyzed[p.id].npv);
+
+  const dp = Array.from({ length: n + 1 }, () => new Array(W + 1).fill(0));
+  for (let i = 1; i <= n; i++) {
+    const c = costs[i - 1];
+    const v = values[i - 1];
+    for (let w = 0; w <= W; w++) {
+      if (c <= w) {
+        dp[i][w] = Math.max(dp[i - 1][w], dp[i - 1][w - c] + v);
+      } else {
+        dp[i][w] = dp[i - 1][w];
+      }
+    }
+  }
+
+  const selectedIds = [];
+  let w = W;
+  for (let i = n; i > 0; i--) {
+    if (dp[i][w] !== dp[i - 1][w]) {
+      selectedIds.push(projects[i - 1].id);
+      w -= costs[i - 1];
+    }
+  }
+
+  const selected = selectedIds.map(id => analyzed[id]);
+  const totalCost = selected.reduce((s, p) => s + p.cost, 0);
+  const totalNpv = selected.reduce((s, p) => s + p.npv, 0);
+  return {
+    method: "动态规划（全局最优·仅预算约束）",
+    selected,
+    totalCost: Math.round(totalCost * 100) / 100,
+    totalNpv: Math.round(totalNpv * 100) / 100,
+    remainingBudget: Math.round((budget - totalCost) * 100) / 100,
+    budgetUtilization: budget > 0 ? Math.round(totalCost / budget * 1000) / 10 : 0,
+  };
+}
+
+// ═══════════════════════════════════════════════════
+// ALGORITHM 3: EXHAUSTIVE SEARCH
+// ═══════════════════════════════════════════════════
+function exhaustiveSelection(projects, budget, rate, mutualGroups, dependencies, minProjects, maxProjects) {
+  minProjects = minProjects || 0;
+  maxProjects = maxProjects || projects.length;
+
+  const analyzed = {};
+  projects.forEach(p => { analyzed[p.id] = analyzeProject(p, rate); });
+  const projCost = {};
+  projects.forEach(p => { projCost[p.id] = p.cost; });
+  const n = projects.length;
+  const projIds = projects.map(p => p.id);
+
+  let bestNpv = -Infinity;
+  let bestCombo = [];
+  let bestCost = 0;
+
+  for (let mask = 0; mask < (1 << n); mask++) {
+    const selected = [];
+    let totalCost = 0;
+
+    for (let i = 0; i < n; i++) {
+      if (mask & (1 << i)) {
+        selected.push(projIds[i]);
+        totalCost += projCost[projIds[i]];
+      }
+    }
+
+    if (totalCost > budget) continue;
+    if (selected.length < minProjects) continue;
+    if (selected.length > maxProjects) continue;
+
+    let valid = true;
+
+    if (mutualGroups && mutualGroups.length > 0) {
+      for (const group of mutualGroups) {
+        let count = 0;
+        for (const pid of selected) {
+          if (group.includes(pid)) count++;
+        }
+        if (count > 1) { valid = false; break; }
+      }
+    }
+    if (!valid) continue;
+
+    if (dependencies && dependencies.length > 0) {
+      for (const [depA, depB] of dependencies) {
+        if (selected.includes(depA) && !selected.includes(depB)) {
+          valid = false;
+          break;
+        }
+      }
+    }
+    if (!valid) continue;
+
+    const totalNpv = selected.reduce((s, pid) => s + analyzed[pid].npv, 0);
+    if (totalNpv > bestNpv) {
+      bestNpv = totalNpv;
+      bestCombo = selected.slice();
+      bestCost = totalCost;
+    }
+  }
+
+  if (bestCombo.length === 0) {
+    return {
+      method: "穷举搜索（含全部约束）",
+      selected: [],
+      totalCost: 0,
+      totalNpv: 0,
+      remainingBudget: budget,
+      budgetUtilization: 0,
+    };
+  }
+
+  return {
+    method: "穷举搜索（含全部约束）",
+    selected: bestCombo.map(id => analyzed[id]),
+    totalCost: Math.round(bestCost * 100) / 100,
+    totalNpv: Math.round(bestNpv * 100) / 100,
+    remainingBudget: Math.round((budget - bestCost) * 100) / 100,
+    budgetUtilization: budget > 0 ? Math.round(bestCost / budget * 1000) / 10 : 0,
+  };
+}
+
+// ═══════════════════════════════════════════════════
+// RECOMMENDATION ENGINE
+// ═══════════════════════════════════════════════════
+function getRecommendation(greedy, dp, exhaustive, budget) {
+  const gNpv = greedy.totalNpv;
+  const dNpv = dp.totalNpv;
+  const eNpv = exhaustive.totalNpv;
+
+  let rec, methodTag;
+  if (eNpv >= dNpv && eNpv > 0) {
+    rec = exhaustive; methodTag = "穷举搜索（含全部约束）· 推荐";
+  } else if (dNpv >= gNpv) {
+    rec = dp; methodTag = "动态规划 · 推荐";
+  } else {
+    rec = greedy; methodTag = "贪心法 · 推荐";
+  }
+
+  const recNames = rec.selected.map(p => p.name);
+  const reasoning = [];
+
+  if (eNpv > dNpv) {
+    reasoning.push(`考虑互斥和依赖约束后，最优组合总NPV为 ${eNpv.toLocaleString('zh-CN')} 元。`);
+  } else if (dNpv > gNpv) {
+    reasoning.push(`动态规划在预算 ${budget/10000} 万元约束下找到了理论最优解。`);
+  } else {
+    reasoning.push("在本案例参数下，三种算法得出相同的最优组合。");
+  }
+
+  reasoning.push(`推荐组合总投资 ${(rec.totalCost/10000).toFixed(1)} 万元，预算利用率 ${rec.budgetUtilization}%。`);
+
+  if (dNpv > gNpv && dNpv > 0) {
+    reasoning.push(`贪心法可能损失 ${Math.round(dNpv - gNpv).toLocaleString('zh-CN')} 元NPV，建议优先参考精确算法结果。`);
+  }
+
+  let summary, warning = "";
+  if (rec.selected.length === 0) {
+    summary = "在当前约束条件下，没有可行的投资组合。";
+    warning = "请检查预算设置和项目约束条件。";
+  } else {
+    summary = `预算 ${budget/10000} 万元下，建议选择【${recNames.join('、')}】，总投资 ${(rec.totalCost/10000).toFixed(1)} 万元，预期总NPV ${rec.totalNpv.toLocaleString('zh-CN')} 元。`;
+  }
+
+  return {
+    recommendedMethod: rec.method,
+    recommendedProjects: recNames,
+    summary,
+    reasoning,
+    warning,
+    npvGain: eNpv - gNpv,
+  };
+}
+
+// ═══════════════════════════════════════════════════
+// SENSITIVITY ANALYSIS
+// ═══════════════════════════════════════════════════
+function sensitivityRate(projects, budget, rateRange, steps, constraints) {
+  const rates = [];
+  for (let i = 0; i < steps; i++) {
+    rates.push(rateRange[0] + (rateRange[1] - rateRange[0]) * i / (steps - 1));
+  }
+  return rates.map(r => {
+    const g = greedySelection(projects, budget, r);
+    const d = dpSelection(projects, budget, r);
+    const e = exhaustiveSelection(projects, budget, r,
+      constraints.mutualExclusive || null,
+      constraints.dependencies || null);
+    return {
+      ratePct: Math.round(r * 10000) / 100,
+      greedyNpv: g.totalNpv,
+      dpNpv: d.totalNpv,
+      exhaustiveNpv: e.totalNpv,
+      exhaustiveProjects: e.selected.map(p => p.name),
+    };
+  });
+}
+
+function sensitivityBudget(projects, rate, budgetRange, steps, constraints) {
+  const budgets = [];
+  for (let i = 0; i < steps; i++) {
+    budgets.push(budgetRange[0] + (budgetRange[1] - budgetRange[0]) * i / (steps - 1));
+  }
+  return budgets.map(b => {
+    const g = greedySelection(projects, b, rate);
+    const d = dpSelection(projects, b, rate);
+    const e = exhaustiveSelection(projects, b, rate,
+      constraints.mutualExclusive || null,
+      constraints.dependencies || null);
+    return {
+      budgetWan: Math.round(b / 1000) / 10,
+      greedyNpv: g.totalNpv,
+      dpNpv: d.totalNpv,
+      exhaustiveNpv: e.totalNpv,
+    };
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// FORMAT HELPERS
+// ═══════════════════════════════════════════════════
+function fmtWan(v) {
+  if (v == null) return "N/A";
+  return (v / 10000).toFixed(1) + "万";
+}
+
+function fmtYuan(v) {
+  if (v == null || (typeof v === 'number' && isNaN(v))) return "N/A";
+  return Math.round(v).toLocaleString('zh-CN') + "元";
+}
+
+function fmtPct(v) {
+  if (v == null) return "N/A";
+  return v.toFixed(2) + "%";
+}
+
+// ═══════════════════════════════════════════════════
+// GLOBAL COMPUTATION
+// ═══════════════════════════════════════════════════
+function computeAll() {
+  const budget = state.budgetWan * 10000;
+  const rate = state.ratePct / 100;
+  const projects = state.projects;
+
+  if (projects.length === 0) return null;
+
+  const metrics = analyzeAllProjects(projects, rate);
+  const greedy = greedySelection(projects, budget, rate);
+  const dp = dpSelection(projects, budget, rate);
+  const exhaustive = exhaustiveSelection(
+    projects, budget, rate,
+    state.mutualGroups.length > 0 ? state.mutualGroups : null,
+    state.dependencies.length > 0 ? state.dependencies : null
+  );
+  const recommendation = getRecommendation(greedy, dp, exhaustive, budget);
+
+  const constraints = {
+    mutualExclusive: state.mutualGroups.length > 0 ? state.mutualGroups : null,
+    dependencies: state.dependencies.length > 0 ? state.dependencies : null,
+  };
+
+  return { budget, rate, projects, metrics, greedy, dp, exhaustive, recommendation, constraints };
+}
+
+// ═══════════════════════════════════════════════════
+// UI RENDER FUNCTIONS
+// ═══════════════════════════════════════════════════
+
+// --- Sidebar ---
+function renderSidebar() {
+  document.getElementById('budget-slider').value = state.budgetWan;
+  document.getElementById('budget-display').textContent = state.budgetWan + " 万元";
+  document.getElementById('rate-slider').value = state.ratePct;
+  document.getElementById('rate-display').textContent = state.ratePct + "%";
+  renderProjectList();
+  renderMutualList();
+  renderDepList();
+}
+
+function renderProjectList() {
+  const el = document.getElementById('project-list');
+  el.innerHTML = state.projects.map((p, i) => `
+    <div class="project-item">
+      <div class="info">
+        <div class="name">${escHtml(p.name)}</div>
+        <div class="detail">投资: ${fmtWan(p.cost)} | 期限: ${p.years}年</div>
+      </div>
+      <button class="btn-danger" data-action="del-project" data-idx="${i}">删除</button>
+    </div>
+  `).join('');
+}
+
+function renderMutualList() {
+  const el = document.getElementById('mutual-list');
+  el.innerHTML = state.mutualGroups.map((mg, i) => `
+    <div class="constraint-item">
+      <span>互斥组${i+1}: ${mg.join(' 与 ')} 最多选1个</span>
+      <button class="btn-danger" data-action="del-mutual" data-idx="${i}">移除</button>
+    </div>
+  `).join('');
+}
+
+function renderDepList() {
+  const el = document.getElementById('dep-list');
+  el.innerHTML = state.dependencies.map((d, i) => `
+    <div class="constraint-item">
+      <span>依赖${i+1}: 选${escHtml(d[0])}必须先选${escHtml(d[1])}</span>
+      <button class="btn-danger" data-action="del-dep" data-idx="${i}">移除</button>
+    </div>
+  `).join('');
+}
+
+function escHtml(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+// --- Tab 1: Analysis ---
+function renderAnalysis(data) {
+  if (!data) {
+    document.getElementById('metrics-row').innerHTML = '<div class="warning-box">请至少添加一个项目。</div>';
+    return;
+  }
+  const { metrics, projects } = data;
+  const npvPositive = metrics.filter(m => m.npv > 0).length;
+  const best = metrics[0] || { name: '-', npv: 0 };
+  const totalInv = projects.reduce((s, p) => s + p.cost, 0);
+  const allNpv = metrics.filter(m => m.npv > 0).reduce((s, m) => s + m.npv, 0);
+
+  document.getElementById('metrics-row').innerHTML = `
+    <div class="metric-card">
+      <div class="label">可行项目数</div>
+      <div class="value">${npvPositive}/${projects.length}</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">最高NPVR项目</div>
+      <div class="value" style="font-size:22px;">${escHtml(best.name)}</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">全部项目总投资</div>
+      <div class="value" style="font-size:22px;">${fmtWan(totalInv)}</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">全部可行项目NPV和</div>
+      <div class="value" style="font-size:22px;">${fmtYuan(allNpv)}</div>
+    </div>
+  `;
+
+  // Table
+  let tbl = `<table><thead><tr>
+    <th>排名</th><th>ID</th><th>项目名称</th><th>投资额(元)</th>
+    <th>NPV(元)</th><th>IRR(%)</th><th>NPVR</th><th>回收期(年)</th>
+  </tr></thead><tbody>`;
+  metrics.forEach((m, i) => {
+    tbl += `<tr>
+      <td>${i + 1}</td>
+      <td>${escHtml(m.id)}</td>
+      <td>${escHtml(m.name)}</td>
+      <td>${Math.round(m.cost).toLocaleString('zh-CN')}</td>
+      <td>${Math.round(m.npv).toLocaleString('zh-CN')}</td>
+      <td>${m.irr != null ? m.irr.toFixed(2) : 'N/A'}</td>
+      <td>${m.npvr.toFixed(4)}</td>
+      <td>${m.payback != null ? m.payback.toFixed(2) : '无法回收'}</td>
+    </tr>`;
+  });
+  tbl += '</tbody></table>';
+  document.getElementById('project-table').innerHTML = tbl;
+
+  // Medals
+  const medals = ['🥇', '🥈', '🥉'];
+  const top3 = metrics.slice(0, 3);
+  let medalHtml = '';
+  for (let i = 0; i < 3; i++) {
+    if (i < top3.length) {
+      const m = top3[i];
+      medalHtml += `
+        <div class="medal-card">
+          <div class="medal-icon">${medals[i]}</div>
+          <div style="font-size:18px;font-weight:600;margin:8px 0;">${escHtml(m.name)}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+            <div>
+              <div style="font-size:12px;color:var(--apple-gray);">NPVR</div>
+              <div style="font-size:22px;font-weight:700;color:var(--apple-blue);">${m.npvr.toFixed(4)}</div>
+            </div>
+            <div>
+              <div style="font-size:12px;color:var(--apple-gray);">NPV</div>
+              <div style="font-size:22px;font-weight:700;color:var(--apple-green);">${fmtYuan(m.npv)}</div>
+            </div>
+          </div>
+        </div>`;
+    }
+  }
+  document.getElementById('medal-row').innerHTML = medalHtml;
+}
+
+// --- Tab 2: Recommendation ---
+function renderRecommendation(data) {
+  if (!data) return;
+  const { budget, greedy, dp, exhaustive, recommendation, projects } = data;
+
+  const recResult = exhaustive.selected.length > 0 ? exhaustive : (dp.selected.length > 0 ? dp : greedy);
+
+  document.getElementById('rec-box').innerHTML = `
+    <div class="recommendation-box">
+      <div class="rec-title">推荐方案 · ${escHtml(recommendation.recommendedMethod)}</div>
+      <div class="rec-summary">${escHtml(recommendation.summary)}</div>
+      ${recommendation.warning ? `<div class="warning-box" style="margin-top:12px;">${escHtml(recommendation.warning)}</div>` : ''}
+    </div>
+  `;
+
+  let projectsHtml = '';
+  if (recResult.selected.length > 0) {
+    for (const p of recResult.selected) {
+      const npvCls = p.npv > 0 ? 'npv-positive' : 'npv-negative';
+      const irrStr = p.irr != null ? fmtPct(p.irr) : 'N/A';
+      projectsHtml += `
+        <div class="project-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <span style="font-size:18px;font-weight:600;">${escHtml(p.name)}</span>
+            <span class="selected-tag">推荐</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;font-size:14px;">
+            <div><span style="color:var(--apple-gray);">投资:</span> <b>${fmtYuan(p.cost)}</b></div>
+            <div><span style="color:var(--apple-gray);">NPV:</span> <b class="${npvCls}">${fmtYuan(p.npv)}</b></div>
+            <div><span style="color:var(--apple-gray);">IRR:</span> <b>${irrStr}</b></div>
+            <div><span style="color:var(--apple-gray);">NPVR:</span> <b>${p.npvr.toFixed(4)}</b></div>
+          </div>
+        </div>`;
+    }
+  } else {
+    projectsHtml = '<div class="info-box">当前约束条件下无可行组合。请调整预算或放宽约束。</div>';
+  }
+  document.getElementById('rec-projects').innerHTML = projectsHtml;
+
+  document.getElementById('budget-metrics').innerHTML = `
+    <div class="metric-card">
+      <div class="label">总预算</div>
+      <div class="value" style="font-size:22px;">${fmtWan(budget)}</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">已投资</div>
+      <div class="value" style="font-size:22px;">${fmtWan(recResult.totalCost)}</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">剩余预算</div>
+      <div class="value" style="font-size:22px;">${fmtWan(recResult.remainingBudget)}</div>
+    </div>
+    <div class="metric-card">
+      <div class="label">预算利用率</div>
+      <div class="value" style="font-size:22px;">${recResult.budgetUtilization}%</div>
+    </div>
+  `;
+
+  const gNames = greedy.selected.length > 0 ? greedy.selected.map(p => p.name).join('、') : '无';
+  const dNames = dp.selected.length > 0 ? dp.selected.map(p => p.name).join('、') : '无';
+  const eNames = exhaustive.selected.length > 0 ? exhaustive.selected.map(p => p.name).join('、') : '无';
+
+  document.getElementById('algo-compare').innerHTML = `
+    <div class="apple-card">
+      <div style="margin-bottom:12px;"><span class="badge badge-greedy">贪心法</span></div>
+      <div style="font-size:14px;color:var(--apple-gray);margin-bottom:8px;">选中项目：</div>
+      <div style="font-weight:600;margin-bottom:12px;">${escHtml(gNames)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+        <div><span style="color:var(--apple-gray);">总投资</span><br><b>${fmtWan(greedy.totalCost)}</b></div>
+        <div><span style="color:var(--apple-gray);">总NPV</span><br><b>${fmtYuan(greedy.totalNpv)}</b></div>
+      </div>
+    </div>
+    <div class="apple-card" style="border:1px solid var(--apple-blue);">
+      <div style="margin-bottom:12px;"><span class="badge badge-dp">动态规划</span></div>
+      <div style="font-size:14px;color:var(--apple-gray);margin-bottom:8px;">选中项目：</div>
+      <div style="font-weight:600;margin-bottom:12px;">${escHtml(dNames)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+        <div><span style="color:var(--apple-gray);">总投资</span><br><b>${fmtWan(dp.totalCost)}</b></div>
+        <div><span style="color:var(--apple-gray);">总NPV</span><br><b>${fmtYuan(dp.totalNpv)}</b></div>
+      </div>
+    </div>
+    <div class="apple-card" style="border:2px solid var(--apple-green);">
+      <div style="margin-bottom:12px;">
+        <span class="badge badge-exhaustive">穷举搜索</span>
+        <span style="color:var(--apple-green);font-size:12px;margin-left:4px;">含全部约束</span>
+      </div>
+      <div style="font-size:14px;color:var(--apple-gray);margin-bottom:8px;">选中项目：</div>
+      <div style="font-weight:600;margin-bottom:12px;">${escHtml(eNames)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;">
+        <div><span style="color:var(--apple-gray);">总投资</span><br><b>${fmtWan(exhaustive.totalCost)}</b></div>
+        <div><span style="color:var(--apple-gray);">总NPV</span><br><b>${fmtYuan(exhaustive.totalNpv)}</b></div>
+      </div>
+    </div>
+  `;
+
+  // NPV gain
+  const npvGain = recommendation.npvGain;
+  if (npvGain > 1) {
+    document.getElementById('npv-gain').innerHTML = `
+      <div class="gain-box">
+        <div style="font-size:14px;color:var(--apple-green);font-weight:600;">精确算法相比贪心法可额外获得</div>
+        <div style="font-size:36px;font-weight:700;color:var(--apple-green);margin-top:8px;">+${fmtYuan(npvGain)}</div>
+      </div>`;
+  } else {
+    document.getElementById('npv-gain').innerHTML = '';
+  }
+}
+
+// --- Tab 3: Explanation ---
+function renderExplanation(data) {
+  if (!data) return;
+  const { metrics, exhaustive, dp, greedy, recommendation } = data;
+  const recResult = exhaustive.selected.length > 0 ? exhaustive : (dp.selected.length > 0 ? dp : greedy);
+
+  // NPV bar chart
+  const names = metrics.map(m => m.name);
+  const npvs = metrics.map(m => m.npv);
+  const barColors = npvs.map(n => n > 0 ? '#34C759' : '#FF3B30');
+  const barTexts = npvs.map(n => fmtYuan(n));
+
+  Plotly.purge('chart-npv-bar');
+  Plotly.newPlot('chart-npv-bar', [{
+    type: 'bar',
+    x: names,
+    y: npvs,
+    marker: { color: barColors },
+    text: barTexts,
+    textposition: 'outside',
+  }], {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(0,0,0,0)',
+    font: { color: '#1D1D1F' },
+    margin: { t: 10, b: 10 },
+    yaxis: { title: 'NPV（元）', gridcolor: 'rgba(0,0,0,0.06)' },
+    xaxis: { gridcolor: 'rgba(0,0,0,0.06)' },
+    shapes: [{ type: 'line', x0: -0.5, x1: names.length - 0.5, y0: 0, y1: 0,
+      line: { dash: 'dash', color: '#86868b', width: 1 } }],
+    showlegend: false,
+  }, { responsive: true });
+
+  // Budget pie
+  let pieLabels, pieValues, pieColors;
+  if (recResult.selected.length > 0) {
+    pieLabels = recResult.selected.map(p => p.name);
+    pieValues = recResult.selected.map(p => p.cost);
+    if (recResult.remainingBudget > 0) {
+      pieLabels.push('剩余预算');
+      pieValues.push(recResult.remainingBudget);
+    }
+    pieColors = ['#0071E3', '#34C759', '#FF9500', '#AF52DE', '#FF3B30', '#5AC8FA', '#FFD60A', '#86868b'];
+  } else {
+    pieLabels = ['无项目'];
+    pieValues = [1];
+    pieColors = ['#86868b'];
+  }
+
+  Plotly.purge('chart-budget-pie');
+  Plotly.newPlot('chart-budget-pie', [{
+    type: 'pie',
+    labels: pieLabels,
+    values: pieValues,
+    hole: 0.4,
+    marker: { colors: pieColors },
+  }], {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    margin: { t: 10, b: 10 },
+  }, { responsive: true });
+
+  // Reasoning
+  document.getElementById('reasoning-list').innerHTML = recommendation.reasoning.map(r => `
+    <div class="reason-item">
+      <div class="reason-dot"></div>
+      <span style="color:var(--apple-gray);font-size:15px;line-height:1.5;">${escHtml(r)}</span>
+    </div>
+  `).join('') + (recommendation.warning ? `<div class="warning-box" style="margin-top:12px;">${escHtml(recommendation.warning)}</div>` : '');
+
+  // Constraints
+  let cHtml = '';
+  if (state.mutualGroups.length > 0) {
+    state.mutualGroups.forEach(mg => {
+      cHtml += `<div class="info-box">互斥约束：${mg.join(' 与 ')} 中最多选择1个</div>`;
+    });
+  }
+  if (state.dependencies.length > 0) {
+    state.dependencies.forEach(d => {
+      cHtml += `<div class="info-box">依赖约束：选择${escHtml(d[0])}必须先选择${escHtml(d[1])}</div>`;
+    });
+  }
+  if (!cHtml) {
+    cHtml = '<div style="color:var(--apple-gray);font-size:13px;">当前仅预算约束，无互斥或依赖约束。可在侧边栏添加约束条件。</div>';
+  }
+  document.getElementById('constraints-info').innerHTML = cHtml;
+}
+
+// --- Tab 4: Sensitivity ---
+function renderSensitivity(data) {
+  if (!data) return;
+  const { budget, rate, projects, constraints } = data;
+  const sensType = document.querySelector('input[name="sens-type"]:checked').value;
+
+  if (sensType === 'rate') {
+    const sensData = sensitivityRate(projects, budget, [0.03, 0.15], 13, constraints);
+    const rates = sensData.map(d => d.ratePct);
+    Plotly.purge('chart-sensitivity');
+    Plotly.newPlot('chart-sensitivity', [
+      { x: rates, y: sensData.map(d => d.greedyNpv), name: '贪心法', type: 'scatter', mode: 'lines+markers',
+        line: { color: '#FF9500', width: 2 } },
+      { x: rates, y: sensData.map(d => d.dpNpv), name: '动态规划', type: 'scatter', mode: 'lines+markers',
+        line: { color: '#0071E3', width: 3 } },
+      { x: rates, y: sensData.map(d => d.exhaustiveNpv), name: '穷举搜索（含约束）', type: 'scatter', mode: 'lines+markers',
+        line: { color: '#34C759', width: 3, dash: 'dot' } },
+    ], {
+      hovermode: 'x unified',
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: '#1D1D1F' },
+      legend: { orientation: 'h', yanchor: 'bottom', y: 1.02, xanchor: 'right', x: 1 },
+      margin: { t: 30, r: 30, b: 30, l: 60 },
+      xaxis: { title: '折现率 (%)', gridcolor: 'rgba(0,0,0,0.06)' },
+      yaxis: { title: '总NPV（元）', gridcolor: 'rgba(0,0,0,0.06)', tickformat: ',d' },
+    }, { responsive: true });
+    document.getElementById('sens-caption').innerHTML = `
+      <b>解读</b>：折现率升高时，远期现金流的现值降低，总NPV随之下降。
+      三种算法的差距在高折现率下可能缩小（因为可选项目减少）。
+      穷举搜索线可能等于或高于其他两条线。`;
+  } else {
+    const maxBudget = projects.reduce((s, p) => s + p.cost, 0);
+    const sensData = sensitivityBudget(projects, rate, [50000, maxBudget], 12, constraints);
+    const budgets = sensData.map(d => d.budgetWan);
+    Plotly.purge('chart-sensitivity');
+    Plotly.newPlot('chart-sensitivity', [
+      { x: budgets, y: sensData.map(d => d.greedyNpv), name: '贪心法', type: 'scatter', mode: 'lines+markers',
+        line: { color: '#FF9500', width: 2 } },
+      { x: budgets, y: sensData.map(d => d.dpNpv), name: '动态规划', type: 'scatter', mode: 'lines+markers',
+        line: { color: '#0071E3', width: 3 } },
+      { x: budgets, y: sensData.map(d => d.exhaustiveNpv), name: '穷举搜索（含约束）', type: 'scatter', mode: 'lines+markers',
+        line: { color: '#34C759', width: 3, dash: 'dot' } },
+    ], {
+      hovermode: 'x unified',
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { color: '#1D1D1F' },
+      legend: { orientation: 'h', yanchor: 'bottom', y: 1.02, xanchor: 'right', x: 1 },
+      margin: { t: 30, r: 30, b: 30, l: 60 },
+      xaxis: { title: '预算（万元）', gridcolor: 'rgba(0,0,0,0.06)' },
+      yaxis: { title: '总NPV（元）', gridcolor: 'rgba(0,0,0,0.06)', tickformat: ',d' },
+    }, { responsive: true });
+    document.getElementById('sens-caption').innerHTML = `
+      <b>解读</b>：预算增加时，总NPV呈阶梯式增长（每增加一个项目就跳升一次）。
+      预算超过所有项目总投资后，总NPV不再增长。`;
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// REFRESH ALL
+// ═══════════════════════════════════════════════════
+let currentTab = 'analysis';
+
+function refreshAll() {
+  const data = computeAll();
+  renderSidebar();
+  renderAnalysis(data);
+  renderRecommendation(data);
+
+  // Charts rendered on demand when tab is active
+  if (currentTab === 'explanation') renderExplanation(data);
+  if (currentTab === 'sensitivity') renderSensitivity(data);
+}
+
+// ═══════════════════════════════════════════════════
+// EVENT HANDLERS
+// ═══════════════════════════════════════════════════
+
+// Budget slider
+document.getElementById('budget-slider').addEventListener('input', function() {
+  state.budgetWan = parseInt(this.value);
+  saveState(state);
+  refreshAll();
+});
+
+// Rate slider
+document.getElementById('rate-slider').addEventListener('input', function() {
+  state.ratePct = parseInt(this.value);
+  saveState(state);
+  refreshAll();
+});
+
+// Add project
+document.getElementById('btn-add-project').addEventListener('click', function() {
+  const name = document.getElementById('new-name').value.trim();
+  const costWan = parseInt(document.getElementById('new-cost').value) || 10;
+  const years = parseInt(document.getElementById('new-years').value) || 5;
+  const cfStr = document.getElementById('new-cf').value.trim();
+  const errEl = document.getElementById('add-error');
+  errEl.textContent = '';
+
+  if (!name) { errEl.textContent = '请输入项目名称'; return; }
+  if (!cfStr) { errEl.textContent = '请输入各年净现金流'; return; }
+
+  try {
+    const cleaned = cfStr.replace(/，/g, ',');
+    const cfParts = cleaned.split(',').map(x => parseFloat(x.trim()));
+    if (cfParts.some(isNaN)) throw new Error('格式错误');
+    if (cfParts.length < 2) { errEl.textContent = '现金流至少需要2个值（含初始投资）'; return; }
+
+    const costYuan = Math.round(costWan * 10000);
+    const cfsYuan = cfParts.map(x => Math.round(x * 10000));
+    if (Math.abs(cfsYuan[0] + costYuan) > 100) cfsYuan[0] = -costYuan;
+
+    const existingIds = new Set(state.projects.map(p => p.id));
+    let newNum = 1;
+    while (existingIds.has('P' + newNum)) newNum++;
+    const newId = 'P' + newNum;
+
+    state.projects.push({
+      id: newId, name, cost: costYuan, cashflows: cfsYuan, years
+    });
+    saveState(state);
+
+    document.getElementById('new-name').value = '';
+    document.getElementById('new-cf').value = '';
+    refreshAll();
+  } catch(e) {
+    errEl.textContent = '现金流格式错误，请使用逗号分隔的数字（如：-10, 2, 3, 4, 5, 6）';
+  }
+});
+
+// Sidebar button delegation
+document.getElementById('sidebar').addEventListener('click', function(e) {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const action = btn.dataset.action;
+
+  if (action === 'del-project') {
+    const idx = parseInt(btn.dataset.idx);
+    state.projects.splice(idx, 1);
+    saveState(state);
+    refreshAll();
+  } else if (action === 'del-mutual') {
+    const idx = parseInt(btn.dataset.idx);
+    state.mutualGroups.splice(idx, 1);
+    saveState(state);
+    refreshAll();
+  } else if (action === 'del-dep') {
+    const idx = parseInt(btn.dataset.idx);
+    state.dependencies.splice(idx, 1);
+    saveState(state);
+    refreshAll();
+  }
+});
+
+// Add mutual group
+document.getElementById('btn-add-mutual').addEventListener('click', function() {
+  const input = document.getElementById('mutual-input');
+  const val = input.value.trim();
+  if (!val) return;
+  const parts = val.split(',').map(x => x.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    state.mutualGroups.push(parts);
+    saveState(state);
+    input.value = '';
+    refreshAll();
+  }
+});
+
+// Add dependency
+document.getElementById('btn-add-dep').addEventListener('click', function() {
+  const input = document.getElementById('dep-input');
+  const val = input.value.trim();
+  if (!val) return;
+  const parts = val.split(',').map(x => x.trim()).filter(Boolean);
+  if (parts.length === 2) {
+    // Format: P1,P2 means "select P2 requires P1" → store as [P2, P1]
+    state.dependencies.push([parts[1], parts[0]]);
+    saveState(state);
+    input.value = '';
+    refreshAll();
+  }
+});
+
+// Reset constraints
+document.getElementById('btn-reset-constraints').addEventListener('click', function() {
+  state.mutualGroups = [];
+  state.dependencies = [];
+  saveState(state);
+  refreshAll();
+});
+
+// Reset all
+document.getElementById('btn-reset-all').addEventListener('click', function() {
+  state.projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+  state.mutualGroups = [];
+  state.dependencies = [];
+  state.budgetWan = 30;
+  state.ratePct = 8;
+  saveState(state);
+  refreshAll();
+});
+
+// Tab switching
+document.querySelector('.tab-nav').addEventListener('click', function(e) {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  const tab = btn.dataset.tab;
+  currentTab = tab;
+
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+
+  const data = computeAll();
+  if (tab === 'explanation') renderExplanation(data);
+  if (tab === 'sensitivity') renderSensitivity(data);
+});
+
+// Sensitivity type switch
+document.getElementById('sens-type-group').addEventListener('change', function() {
+  if (currentTab === 'sensitivity') {
+    const data = computeAll();
+    renderSensitivity(data);
+  }
+});
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+refreshAll();
+</script>
+
+</body>
+</html>
